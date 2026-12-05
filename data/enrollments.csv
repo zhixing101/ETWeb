@@ -1,0 +1,4 @@
+﻿id,user_id,route_id,traveler_name,traveler_count,contact_phone,unit_price,amount,note,status,created_at
+E1,U2,R1,林晓雨,1,13900000001,4580,4580,对唐代历史特别感兴趣,confirmed,2026-09-10 20:12:00
+E2,U2,R2,林晓雨,2,13900000001,6380,12760,和表姐一起参加,pending,2026-11-02 19:30:00
+E3,U3,R4,陈子航,1,13900000002,5280,5280,,confirmed,2026-10-25 21:05:00

@@ -1,0 +1,5 @@
+﻿id,username,password_hash,salt,role,status,name,gender,birthday,phone,email,school,grade,guardian,guardian_phone,interests,bio,registered_at,last_login,login_count
+U1,admin,cab390d33e3481c8ed4844ee7537567d73f7eba2eaaa31db967e2a31b50a9463,9f3a1c2b7d4e5f60,admin,active,平台管理员,,,010-88886666,admin@example.com,,,,,,,2026-06-01 09:00:00,2026-12-04 18:20:00,42
+U2,student01,fe17b83da6a7e11f27d19fae5e065cde8b31072b2780eab7ca053051fbc001d3,a1b2c3d4e5f60718,user,active,林晓雨,女,2012-05-12,13800000001,xiaoyu@example.com,北京市示范中学,初二,林先生,13900000001,history|art,"喜欢历史和画画,梦想走遍丝绸之路。",2026-09-01 09:30:00,2026-11-30 20:15:00,11
+U3,student02,706c358501aa4be8d0a4698bcfe93198f1bd10921575f1fcb6a791c813140d7b,b2c3d4e5f6071829,user,active,陈子航,男,2010-11-03,13800000002,zihang@example.com,杭州市实验中学,高一,陈女士,13900000002,tech|nature,"航天迷,正在准备科技创新大赛。",2026-10-20 14:10:00,2026-11-28 19:40:00,6
+U4,teacher01,26ffd9b1508f97949977890c6173044e60aaa607c18e827dea165a8e89b5e983,c3d4e5f60718293a,user,active,王老师,女,,13800000003,teacher@example.com,上海市育才学校,教师,,,nature|overseas,"初中地理老师,负责学校研学活动。",2026-11-15 10:00:00,2026-11-15 10:00:00,1

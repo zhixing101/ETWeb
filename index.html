@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>行知研学 · 教育旅行平台</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- 大众端:浏览线路、查看评论、点赞、发表评论、浏览旅行感想(无需登录;报名需登录) -->
+<header id="site-header"></header>
+
+<section class="hero">
+  <div class="wrap hero-inner">
+    <div>
+      <span class="eyebrow">教育旅行 · 研学实践 · 游学交流</span>
+      <h1>读万卷书,<span>行万里路</span></h1>
+      <p>为中小学生与家庭精选历史人文、自然科考、科技创新、艺术美育和国际游学线路。专业导师带队,把课本里的知识变成看得见、摸得着的经历。</p>
+      <div class="hero-cta">
+        <a class="btn btn-accent" href="#routes">浏览研学线路</a>
+        <a class="btn btn-ghost" id="hero-custom" href="user.html#custom">定制专属线路</a>
+      </div>
+    </div>
+    <div class="hero-stats" id="hero-stats"></div>
+  </div>
+</section>
+
+<section class="section" id="routes">
+  <div class="wrap">
+    <div class="sec-hd">
+      <div><h2>研学线路</h2><p>按主题筛选,点击卡片查看行程、价格与真实评价</p></div>
+    </div>
+    <div class="toolbar">
+      <input class="search" id="q" type="search" placeholder="搜索线路名称、目的地…">
+      <select id="sort" aria-label="排序">
+        <option value="hot">按热度</option><option value="rating">按评分</option>
+        <option value="price-asc">价格从低到高</option><option value="price-desc">价格从高到低</option><option value="date">按出发日期</option>
+      </select>
+    </div>
+    <div class="chips" id="theme-chips" style="margin:-8px 0 22px"></div>
+    <div class="cards" id="route-list"></div>
+  </div>
+</section>
+
+<section class="section" style="background:#fff">
+  <div class="wrap">
+    <div class="features">
+      <div class="feature"><i>🎓</i><b>专业导师带队</b><span>每条线路配备学科导师与生活老师,课程化设计研学任务。</span></div>
+      <div class="feature"><i>🛡️</i><b>安全保障</b><span>全程保险、小团出行、行前安全培训与家长群实时同步。</span></div>
+      <div class="feature"><i>🧭</i><b>定制线路</b><span>学校、班级或家庭可提交需求,我们按目标设计专属方案。</span></div>
+      <div class="feature"><i>🌱</i><b>成长记录</b><span>注册后记录每一次互动,每满一个月送上成长回顾与推荐。</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="journals">
+  <div class="wrap">
+    <div class="sec-hd">
+      <div><h2>旅行感想</h2><p>来自同学们的真实记录。登录后可在用户中心发表你的感想</p></div>
+      <a class="btn btn-ghost btn-sm" href="user.html#journals">写感想 →</a>
+    </div>
+    <div class="journals" id="journal-list"></div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="wrap">
+    <div><b id="ft-name">行知研学</b><div>教育旅行平台 · 演示版(Demo)</div></div>
+    <div>数据保存为 CSV:<span id="ft-mode"></span></div>
+  </div>
+</footer>
+
+<script src="js/csv.js"></script>
+<script src="js/sha256.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/store.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/public.js"></script>
+</body>
+</html>

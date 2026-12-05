@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · 行知研学</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="auth-page">
+  <aside class="auth-side">
+    <a class="brand" href="index.html"><span class="brand-mark"><svg viewBox="0 0 48 48" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 40h32M10 40V22m7 18V22m7 18V22m7 18V22m7 18V22M6 22h36L24 10z"/></svg></span><span><b>行知研学</b><small>教育旅行平台</small></span></a>
+    <div>
+      <h1>每一次出发,<br>都是一堂生动的课。</h1>
+      <p>注册成为会员,即可报名研学线路、提交定制需求、记录旅行感想,并在每满一个月时收到专属的成长回顾。</p>
+      <ul><li>在线报名,进度实时可查</li><li>定制学校 / 班级 / 家庭专属线路</li><li>每月成长回顾 + 图书、电影、音乐、人物推荐</li></ul>
+    </div>
+    <p class="small" style="color:#9fb4cc">← <a href="index.html" style="color:#fff">返回首页浏览线路</a></p>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-box">
+      <div class="auth-tabs"><button id="tab-login" class="on">登录</button><button id="tab-reg">注册</button></div>
+
+      <form id="f-login">
+        <h2>欢迎回来</h2><p class="mut">登录你的账号</p>
+        <div class="field"><span>用户名</span><input name="username" autocomplete="username" required></div>
+        <div class="field"><span>密码</span><input name="password" type="password" autocomplete="current-password" required></div>
+        <div class="checks"><label><input type="checkbox" name="remember"> 记住我(下次打开免登录)</label></div>
+        <div class="err" id="err-login"></div>
+        <button class="btn" style="width:100%" type="submit">登 录</button>
+        <div class="demo-acc">演示账号(点击填入):<br>
+          <button type="button" data-u="admin" data-p="admin123">管理员 admin / admin123</button>
+          <button type="button" data-u="student01" data-p="123456">学生 student01 / 123456</button>
+          <button type="button" data-u="student02" data-p="123456">学生 student02 / 123456</button>
+        </div>
+      </form>
+
+      <form id="f-reg" class="hidden">
+        <h2>注册新账号</h2><p class="mut">注册日期将被记录,每满一个月为你送上祝福</p>
+        <div class="grid2">
+          <div class="field"><span>用户名 <em>*</em></span><input name="username" placeholder="3–20 位字母/数字/下划线" autocomplete="username" required></div>
+          <div class="field"><span>姓名 <em>*</em></span><input name="name" required></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><span>密码 <em>*</em></span><input name="password" type="password" placeholder="至少 6 位" autocomplete="new-password" required></div>
+          <div class="field"><span>确认密码 <em>*</em></span><input name="password2" type="password" autocomplete="new-password" required></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><span>手机</span><input name="phone"></div>
+          <div class="field"><span>邮箱</span><input name="email" type="email"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><span>学校</span><input name="school"></div>
+          <div class="field"><span>年级</span><input name="grade" placeholder="如:初二"></div>
+        </div>
+        <div class="err" id="err-reg"></div>
+        <button class="btn btn-accent" style="width:100%" type="submit">注册并登录</button>
+      </form>
+    </div>
+  </main>
+</div>
+<script src="js/csv.js"></script>
+<script src="js/sha256.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/store.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/login.js"></script>
+</body>
+</html>

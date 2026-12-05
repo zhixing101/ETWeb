@@ -1,0 +1,10 @@
+﻿id,target_type,target_id,actor,created_at
+L1,route,R1,U2,2026-09-05 19:00:00
+L2,route,R2,U2,2026-10-28 20:10:00
+L3,journal,J1,U3,2026-10-22 18:00:00
+L4,route,R4,U3,2026-10-21 09:00:00
+L5,journal,J2,U2,2026-11-22 20:30:00
+L6,route,R1,visitor-demo01,2026-09-12 10:00:00
+L7,route,R3,visitor-demo01,2026-09-12 10:01:00
+L8,review,V1,visitor-demo02,2026-09-20 11:00:00
+L9,journal,J1,visitor-demo02,2026-10-10 11:00:00

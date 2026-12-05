@@ -1,0 +1,4 @@
+﻿key,value,note
+site_name,行知研学,网站名称
+comment_review,off,on = 新评论需管理员审核后显示
+clock_offset_days,0,演示用:平台时间偏移天数(用于测试每月祝福)
