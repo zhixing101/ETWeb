@@ -138,9 +138,9 @@
       table(['编号', '线路', '主题', '出发 / 天数', '价格', '名额', '状态', '操作'], list.map(function (r) {
         var s = UI.routeStats(r);
         return '<tr><td class="mut">' + r.id + '</td><td><b>' + esc(r.title) + '</b><br><span class="small mut">' + esc(r.destination) + '</span></td><td>' + esc(UI.themeName(r.theme)) + '</td><td class="nowrap">' + esc(r.start_date) + '<br><span class="small mut">' + esc(r.days) + ' 天</span></td>' +
-          '<td class="nowrap">' + UI.priceHtml(r).replace('class="price"', 'class="price" style="font-size:16px"') + '</td><td>' + s.enrolled + ' / ' + esc(r.quota) + '</td><td>' + UI.badge(r.status) + '</td>' +
+          '<td class="nowrap">' + UI.priceHtml(r).replace('class="price"', 'class="price" style="font-size:16px"') + '</td><td>' + s.enrolled + ' / ' + (esc(r.quota) || '待定') + '</td><td>' + UI.badge(r.status) + '</td>' +
           '<td><div class="ops"><button class="btn btn-ghost btn-xs" data-act="edit-route" data-id="' + r.id + '">编辑</button><button class="btn btn-ghost btn-xs" data-act="toggle-route" data-id="' + r.id + '">' + (r.status === 'published' ? '下架' : '发布') + '</button>' +
-          (r.status === 'published' ? '<a class="btn btn-ghost btn-xs" href="index.html#route=' + r.id + '" target="_blank">预览</a>' : '') + '<button class="btn btn-danger btn-xs" data-act="del-route" data-id="' + r.id + '">删除</button></div></td></tr>';
+          (r.status === 'published' ? '<a class="btn btn-ghost btn-xs" href="trip.html#id=' + r.id + '" target="_blank">预览</a>' : '') + '<button class="btn btn-danger btn-xs" data-act="del-route" data-id="' + r.id + '">删除</button></div></td></tr>';
       }), '没有匹配的线路'));
   }
   function routeForm(r) {
@@ -152,8 +152,8 @@
       '<div class="field"><span>适合年龄</span><input name="age_range" value="' + esc(r.age_range) + '" placeholder="如:10–15 岁"></div></div>' +
       '<div class="grid3"><div class="field"><span>天数 <em>*</em></span><input type="number" min="1" name="days" value="' + esc(r.days) + '"></div>' +
       '<div class="field"><span>出发日期 <em>*</em></span><input type="date" name="start_date" value="' + esc(r.start_date) + '"></div>' +
-      '<div class="field"><span>名额</span><input type="number" min="1" name="quota" value="' + esc(r.quota) + '"></div></div>' +
-      '<div class="grid3"><div class="field"><span>标准价(元/人) <em>*</em></span><input type="number" min="0" name="price" value="' + esc(r.price) + '"></div>' +
+      '<div class="field"><span>名额(空 = 待公布)</span><input type="number" min="1" name="quota" value="' + esc(r.quota) + '"></div></div>' +
+      '<div class="grid3"><div class="field"><span>标准价(元/人,空 = 待公布)</span><input type="number" min="0" name="price" value="' + esc(r.price) + '"></div>' +
       '<div class="field"><span>优惠价(可空)</span><input type="number" min="0" name="discount_price" value="' + esc(r.discount_price) + '"></div>' +
       '<div class="field"><span>优惠说明</span><input name="discount_note" value="' + esc(r.discount_note) + '" placeholder="如:早鸟价"></div></div>' +
       '<div class="field"><span>简介 <em>*</em></span><textarea name="summary" style="min-height:70px">' + esc(r.summary) + '</textarea></div>' +
@@ -165,7 +165,7 @@
       e.preventDefault();
       var d = {}; Array.prototype.forEach.call(e.target.elements, function (el) { if (el.name && (el.type !== 'radio' || el.checked)) d[el.name] = el.value.trim ? el.value.replace(/\r/g, '') : el.value; });
       d.title = d.title.trim(); d.destination = d.destination.trim();
-      if (!d.title || !d.destination || !d.start_date || !(+d.days > 0) || d.price === '' || !d.summary.trim()) return UI.toast('请完整填写带 * 的项目', 'bad');
+      if (!d.title || !d.destination || !d.start_date || !(+d.days > 0) || !d.summary.trim()) return UI.toast('请完整填写带 * 的项目', 'bad');
       if (d.discount_price && +d.discount_price >= +d.price) return UI.toast('优惠价应低于标准价', 'bad');
       if (isNew) Store.insert('routes', d); else Store.update('routes', r.id, d);
       m.close(); UI.toast(isNew ? '线路已创建' : '线路已更新'); render();
@@ -199,7 +199,7 @@
       toolbar('enrolls', { search: '搜索用户、出行人、电话…', selects: [['status', STATUS_OPTS(['pending', 'confirmed', 'cancelled'])], ['route', [['', '全部线路']].concat(Store.all('routes').map(function (r) { return [r.id, r.title]; }))]] }) +
       table(['编号', '用户', '线路', '出行人', '人数', '单价 / 金额', '联系电话', '备注', '状态', '报名时间', '操作'], list.map(function (e) {
         return '<tr><td class="mut">' + e.id + '</td><td>' + esc(UI.userName(e.user_id)) + '</td><td>' + esc(UI.routeTitle(e.route_id)) + '</td><td>' + esc(e.traveler_name) + '</td><td>' + esc(e.traveler_count) +
-          '</td><td class="nowrap">' + UI.money(e.unit_price) + '<br><b>' + UI.money(e.amount) + '</b></td><td class="nowrap">' + esc(e.contact_phone) + '</td><td><div class="clip small">' + esc(e.note) + '</div></td><td>' + UI.badge(e.status) +
+          '</td><td class="nowrap">' + (e.amount === '' ? '待公布' : UI.money(e.unit_price) + '<br><b>' + UI.money(e.amount) + '</b>') + '</td><td class="nowrap">' + esc(e.contact_phone) + '</td><td><div class="clip small">' + esc(e.note) + '</div></td><td>' + UI.badge(e.status) +
           '</td><td class="nowrap small">' + esc(e.created_at.slice(0, 16)) + '</td><td><div class="ops">' +
           (e.status !== 'confirmed' ? '<button class="btn btn-xs" data-act="enroll-st" data-st="confirmed" data-id="' + e.id + '">确认</button>' : '') +
           (e.status !== 'cancelled' ? '<button class="btn btn-ghost btn-xs" data-act="enroll-st" data-st="cancelled" data-id="' + e.id + '">取消</button>' : '') +

@@ -42,13 +42,15 @@
     },
     /** 线路封面:主题渐变 + 线条图标 + 目的地(无需图片文件) */
     cover: function (r, cls) {
-      var t = THEMES[r.theme] || THEMES.overseas;
+      var t = THEMES[r.theme] || THEMES.overseas, trip = (window.TRIPS || {})[r.id];
+      if (trip) return '<div class="cover cover-pic ' + (cls || '') + '"><img src="' + trip.cover + '" alt="手绘:' + esc(r.title) + '" width="640" height="320"><span class="cover-dest">' + esc(r.destination) + '</span></div>';
       return '<div class="cover ' + (cls || '') + '" style="--c1:' + t.c1 + ';--c2:' + t.c2 + '">' + UI.icon(r.theme, 64) +
         '<span class="cover-dest">' + esc(r.destination) + '</span><span class="cover-theme">' + esc(t.name) + '</span></div>';
     },
     price: function (r) { return Number(r.discount_price) > 0 ? Number(r.discount_price) : Number(r.price) || 0; },
     priceHtml: function (r) {
       var p = UI.price(r);
+      if (r.price === '') return '<span class="price price-tbd">费用待公布</span>';
       return '<span class="price">' + UI.money(p) + '<small>/人</small></span>' + (Number(r.discount_price) > 0 && Number(r.discount_price) < Number(r.price) ? ' <s class="price-old">' + UI.money(r.price) + '</s>' : '');
     },
 
@@ -103,6 +105,18 @@
       document.addEventListener('keydown', key);
       return { el: m, body: m.querySelector('.modal-bd'), close: close };
     },
+    /** 复制一段文字;浏览器不允许自动复制时,弹出文字让用户自己选 */
+    copy: function (text, msg) {
+      function manual() {
+        var a = document.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select();
+        var ok = false; try { ok = document.execCommand('copy'); } catch (e) { }
+        a.remove(); if (ok) return UI.toast(msg);
+        var m = UI.modal('复制文字', '<p class="mut">请长按或全选后复制。</p><textarea readonly style="min-height:220px"></textarea>'), t = m.body.querySelector('textarea');
+        t.value = text; t.focus(); t.select();
+      }
+      if (!navigator.clipboard) return manual();
+      navigator.clipboard.writeText(text).then(function () { UI.toast(msg); }, manual);
+    },
     form: function (f) {
       var o = {};
       Array.prototype.forEach.call(f.elements, function (e) {
@@ -148,7 +162,7 @@
         .reduce(function (s, e) { return s + (Number(e.traveler_count) || 1); }, 0);
       return {
         reviews: rv.length, likes: UI.likeCount('route', r.id), enrolled: enrolled,
-        left: Math.max(0, (Number(r.quota) || 0) - enrolled),
+        left: r.quota === '' ? 99 : Math.max(0, (Number(r.quota) || 0) - enrolled),   // 名额留空 = 待公布,先不限制
         rating: rated.length ? rated.reduce(function (s, v) { return s + Number(v.rating); }, 0) / rated.length : 0
       };
     },

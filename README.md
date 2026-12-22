@@ -19,6 +19,8 @@
 |---|---|---|
 | 大众端 | `index.html` | 浏览 / 搜索 / 按主题筛选线路,线路详情(亮点、行程、价格、名额),查看评论,点赞线路 / 评论 / 感想,发表评论(访客填昵称即可),旅行感想墙 |
 | 研学课程 | `courses.html` | 按类别(编程 / 建筑 / 图书 / 电影 / 音乐 / 人物)、线上线下、进度筛选;课程详情与报名;图书导读 `book-charlotte.html`(中日英朗读 + 跟读文字) |
+| 线路详情 | `trip.html#id=R101` | 每条线路一个页面:五天一览、每天时间表、吃住、地图链接、复制行程、报名、评论 |
+| 课程详情 | `course.html#id=K1` | 每门课一个页面;第二期编程课(K2)可以直接看九次课的课件 |
 | 登录页 | `login.html` | 登录(可"记住我")、注册(记录注册日期) |
 | 用户端 | `user.html` | 概览(注册天数、下次祝福倒计时)、个人信息、报名线路 / 取消、提交定制教育旅行线路并查看回复、发表 / 编辑旅行感想、月度祝福、成长记录(全部互动时间线)、修改密码 |
 | 管理端 | `admin.html` | 数据概览、用户管理(新增 / 编辑 / 停用 / 重置密码 / 删除)、线路管理(发布 / 编辑 / 下架)、定价管理(逐条改价、优惠价、名额、批量调价)、报名管理(确认 / 取消)、定制需求回复与报价、评论管理(审核 / 隐藏 / 删除,可开启"新评论需审核")、感想管理、推荐资源库、互动记录、CSV 数据与设置 |
@@ -38,6 +40,11 @@
 - **报名记录只保存在报名者自己的浏览器里,老师看不到**,所以报名后会提供「复制报名信息」,由报名者发给老师。要自动收集报名,需要后端或在线表单。
 - 封面是手绘风格的 SVG(`img/courses/`),由 `node tools/draw-covers.js` 生成。
 - 标着「示例」的课程是占位内容,正式使用前请修改或下架。
+
+## 游学线路的详细行程
+- 标题、日期、价格、名额在后台「线路管理」修改;价格或名额留空,页面显示「待公布」。
+- 每天的时间表、餐厅、酒店和地图坐标写在 `js/trip-data.js`,键是线路编号。日期由出发日期推算。没有写详细行程的线路,显示后台填写的亮点和行程。
+- 地图链接用腾讯地图 URI(在坐标处标点),另附 Google 地图。坐标核对自 Overture Maps 开放数据(2026-12-16 版)。
 
 ## 数据:CSV 文件
 | 文件 | 内容 |
@@ -65,7 +72,7 @@
 ## 目录
 ```
 edu-travel/
-├─ index.html  courses.html  book-charlotte.html  login.html  user.html  admin.html
+├─ index.html  trip.html  courses.html  course.html  book-charlotte.html  login.html  user.html  admin.html
 ├─ css/style.css
 ├─ js/
 │  ├─ csv.js       CSV 解析 / 生成
@@ -74,12 +81,14 @@ edu-travel/
 │  ├─ auth.js      登录 / 注册 / 会话
 │  ├─ ui.js        页头、弹窗、提示、点赞与统计
 │  ├─ monthly.js   每月祝福
+│  ├─ trip.js  trip-data.js   线路详情页与详细行程
 │  ├─ courses.js   研学课程(列表、报名,各页面共用)
 │  ├─ book.js      图书导读页
 │  ├─ public.js  login.js  user.js  admin.js   各页面逻辑
 │  └─ seed.js      初始数据(由 data/*.csv 生成)
 ├─ data/*.csv      初始演示数据
-├─ img/courses/    课程手绘封面
+├─ coding-term2/   第二期编程课课件(九次课,中日英)
+├─ img/courses/  img/trips/   手绘插图
 ├─ media/          朗读音频与文字
 └─ tools/build-seed.js  draw-covers.js
 ```

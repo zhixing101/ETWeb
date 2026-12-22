@@ -1,6 +1,6 @@
 ﻿id,title,category,mode,teacher,start_at,end_at,place,age_range,price,quota,cover,summary,outline,link,link_text,phase,is_sample,status,created_at
 K1,蒋老师的编程课 · 第三期第二次课:网络,coding,online,蒋老师,2026-12-26 20:30,2026-12-26 21:30,线上课堂(参加方式由老师在课前通知),,,,network,"这次的主题是「网络」。12 月 26 日(周六)晚上在线上见,一起聊聊电脑和电脑之间是怎么说话的。",,,,auto,no,published,2026-12-22 10:00:00
-K2,蒋老师的编程课 · 第二期(九次课),coding,online,蒋老师,,,线上课堂,,,,coding,"从 AI 入门到递归,九次课已全部结束。","第 1 次 AI 入门:AI 与 SI · 智能体 · 提示词
+K2,蒋老师的编程课 · 第二期(九次课),coding,online,蒋老师,,,线上课堂,,,,coding,"从 AI 入门到递归,九次课已全部结束。每次课的课件和讲解都留在这里,随时可以回看。","第 1 次 AI 入门:AI 与 SI · 智能体 · 提示词
 第 2 次 百人一首:和歌卡牌 → 中文诗 + 百词图
 第 3 次 程序员节:模式识别 · GitHub · 第一个游戏
 第 4 次 复利:复利 · 72 法则 · 时空漫游

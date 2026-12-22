@@ -78,8 +78,8 @@
       (list.length ? '<div class="table-wrap"><table><thead><tr><th>线路</th><th>出发日期</th><th>出行人</th><th>人数</th><th>金额</th><th>状态</th><th>报名时间</th><th></th></tr></thead><tbody>' +
         list.map(function (e) {
           var r = Store.get('routes', e.route_id) || {};
-          return '<tr><td><a href="index.html#route=' + esc(e.route_id) + '">' + esc(UI.routeTitle(e.route_id)) + '</a></td><td class="nowrap">' + esc(r.start_date || '') + '</td><td>' + esc(e.traveler_name) +
-            '</td><td>' + esc(e.traveler_count) + '</td><td class="nowrap">' + UI.money(e.amount) + '</td><td>' + UI.badge(e.status) + '</td><td class="nowrap">' + esc(e.created_at.slice(0, 16)) +
+          return '<tr><td><a href="trip.html#id=' + esc(e.route_id) + '">' + esc(UI.routeTitle(e.route_id)) + '</a></td><td class="nowrap">' + esc(r.start_date || '') + '</td><td>' + esc(e.traveler_name) +
+            '</td><td>' + esc(e.traveler_count) + '</td><td class="nowrap">' + (e.amount === '' ? '待公布' : UI.money(e.amount)) + '</td><td>' + UI.badge(e.status) + '</td><td class="nowrap">' + esc(e.created_at.slice(0, 16)) +
             '</td><td>' + (e.status === 'pending' ? '<button class="btn btn-danger btn-xs" data-cancel="' + e.id + '">取消</button>' : '') + '</td></tr>';
         }).join('') + '</tbody></table></div>' : UI.empty('还没有报名记录,去看看感兴趣的线路吧'));
   }
@@ -90,7 +90,7 @@
     return '<div class="panel"><div class="panel-hd"><div><h2>我的课程</h2><p>开课前可以取消报名</p></div><a class="btn btn-accent btn-sm" href="courses.html">+ 去看课程</a></div>' +
       (list.length ? '<div class="table-wrap"><table><thead><tr><th>课程</th><th>上课时间</th><th>方式</th><th>参加人</th><th>报名状态</th><th></th></tr></thead><tbody>' + list.map(function (e) {
         var c = Store.get('courses', e.course_id), ph = c ? Courses.phase(c) : '';
-        return '<tr><td>' + (c ? '<a href="courses.html#course=' + c.id + '">' + esc(c.title) + '</a>' : '(课程已删除)') + '</td><td>' + (c ? esc(Courses.when(c)) : '') + '</td><td class="nowrap">' + (c ? Courses.modeName(c) : '') +
+        return '<tr><td>' + (c ? '<a href="course.html#id=' + c.id + '">' + esc(c.title) + '</a>' : '(课程已删除)') + '</td><td>' + (c ? esc(Courses.when(c)) : '') + '</td><td class="nowrap">' + (c ? Courses.modeName(c) : '') +
           '</td><td>' + esc(e.student_name) + '</td><td>' + UI.badge(e.status) + '</td><td><div class="ops">' + (c && e.status !== 'cancelled' ? '<button class="btn btn-ghost btn-xs" data-ccopy="' + e.id + '">复制报名信息</button>' : '') +
           (e.status !== 'cancelled' && (ph === 'open' || ph === 'full') ? '<button class="btn btn-danger btn-xs" data-ccancel="' + e.id + '">取消</button>' : '') + '</div></td></tr>';
       }).join('') + '</tbody></table></div>' : UI.empty('还没有报名课程')) + '</div>';

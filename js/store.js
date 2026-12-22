@@ -98,6 +98,10 @@
           if (p === 'granted') { await loadFromFolder(); mode = 'folder'; } else mode = 'paused';
         }
       } catch (e) { console.warn(e); }
+      if (mode !== 'paused' && localStorage.getItem('edu.seedver') !== '2') {   // 老访客的浏览器里是旧数据:把新线路补进去,只做一次
+        if (!Store.get('routes', 'R101')) CSV.toObjects(seed.routes || '', SCHEMA.routes).forEach(function (r) { if (r.id === 'R101') Store.insert('routes', r); });
+        localStorage.setItem('edu.seedver', '2');
+      }
       emit();
     },
 

@@ -1,5 +1,5 @@
 /**
- * tools/draw-covers.js — 画课程的手绘封面,输出 img/courses/*.svg
+ * tools/draw-covers.js — 画课程与线路的手绘插图,输出 img/courses/*.svg 和 img/trips/*.svg
  * 用法:node tools/draw-covers.js
  * 手绘感来自:每条线画两遍并带一点随机抖动,涂色故意和线稿错开几个像素。
  * 想加新封面:在 SCENES 里加一个函数,文件名就是函数名;后台「课程管理」的封面填这个名字。
@@ -152,10 +152,92 @@ const SCENES = {
   }
 };
 
-const dir = path.join(__dirname, '..', 'img', 'courses');
-fs.mkdirSync(dir, { recursive: true });
-Object.keys(SCENES).forEach((k, i) => {
-  const p = Pen(1201 + i * 977); SCENES[k](p);
-  fs.writeFileSync(path.join(dir, k + '.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">\n${p.out.join('\n')}\n</svg>\n`);
+/* ---------- 东京五日:线路封面 + 每天一张 ---------- */
+function plane(p, x, y, k = 1) {   // 小飞机,机头朝右
+  const q = a => a.map(([u, v]) => [x + u * k, y + v * k]);
+  p.curve(q([[-52, 0], [-30, -13], [30, -13], [56, 0], [30, 11], [-34, 11]]), { closed: 1, fill: C.white, w: 3 });
+  p.poly(q([[-6, 2], [14, 2], [-16, 36], [-28, 36]]), { fill: C.blue }).poly(q([[-48, -4], [-34, -8], [-48, -34], [-58, -34]]), { fill: C.red });
+  [-14, 2, 18].forEach(u => p.dot(x + u * k, y - 4 * k, 2.6 * k)); p.face(x + 40 * k, y - 3 * k, .5 * k);
+}
+function tower(p, x, y, h) {       // 细高的电波塔
+  p.poly([[x - h * .1, y], [x - h * .028, y - h * .72], [x + h * .028, y - h * .72], [x + h * .1, y]], { fill: '#cfe3f2' });
+  p.line(x, y - h * .72, x, y - h, { w: 3.4 });
+  p.rect(x - h * .06, y - h * .62, h * .12, h * .06, { fill: C.white }).rect(x - h * .045, y - h * .78, h * .09, h * .05, { fill: C.white });
+  for (let i = 0; i < 4; i++) { const u = y - h * .13 * i, w = h * (.094 - i * .013); p.line(x - w, u, x + w * .82, u - h * .13, { once: 1, w: 1.8 }).line(x + w, u, x - w * .82, u - h * .13, { once: 1, w: 1.8 }); }
+}
+function lantern(p, x, y, w, h) {  // 大红灯笼
+  p.curve([[x - w / 2, y - h * .3], [x - w * .56, y], [x - w / 2, y + h * .3], [x, y + h * .42], [x + w / 2, y + h * .3], [x + w * .56, y], [x + w / 2, y - h * .3], [x, y - h * .42]], { closed: 1, fill: C.red, w: 3 });
+  p.rect(x - w * .32, y - h * .5, w * .64, h * .12, { fill: '#4a5563' }).rect(x - w * .32, y + h * .38, w * .64, h * .12, { fill: '#4a5563' });
+  p.face(x, y, w / 60);
+}
+const TRIP = {
+  tokyo(p) {
+    p.paper('#fdf0e4');
+    p.oval(520, 74, 34, 34, { fill: C.red });
+    p.curve([[146, 266], [184, 160], [222, 104], [268, 104], [322, 150], [424, 266]], { fill: '#c5d8ea', w: 3 });
+    p.curve([[182, 132], [206, 150], [226, 134], [246, 154], [268, 134], [298, 134]], { w: 2.6 });
+    tower(p, 470, 270, 236); lantern(p, 96, 214, 74, 92);
+    p.rect(200, 212, 190, 46, { fill: C.green, w: 3 }); [214, 256, 298, 340].forEach(x => p.rect(x, 222, 30, 18, { fill: C.white, once: 1, w: 2 })); [232, 356].forEach(x => p.oval(x, 262, 9, 9, { fill: C.grey }));
+    plane(p, 360, 62, .95); p.line(230, 78, 292, 70, { dash: '7 9', c: '#8a97a5' });
+    p.rect(542, 196, 46, 74, { fill: C.purple }).rect(588, 224, 34, 46, { fill: C.yellow }); [[552, 210], [568, 210], [552, 232], [568, 232]].forEach(([x, y]) => p.rect(x, y, 8, 10, { once: 1, w: 1.8 }));
+    p.line(20, 272, 622, 272, { w: 3 }).star(60, 60).star(130, 96, 8, C.green).star(600, 150, 8, C.blue);
+  },
+  day1(p) {
+    p.paper('#e9f2fa');
+    plane(p, 170, 78, 1.25); p.line(20, 104, 84, 92, { dash: '7 9', c: '#8a97a5' });
+    p.oval(540, 62, 24, 24, { fill: C.yellow });
+    [210, 450].forEach(x => { p.rect(x - 9, 118, 18, 142, { fill: C.white, w: 3 }); });
+    p.line(30, 218, 612, 218, { w: 4 }).line(30, 230, 612, 230);
+    p.curve([[210, 122], [270, 186], [330, 206], [390, 186], [450, 122]], { w: 2.4 }).curve([[30, 208], [120, 180], [210, 122]], { w: 2.4 }).curve([[450, 122], [540, 180], [612, 208]], { w: 2.4 });
+    [250, 290, 330, 370, 410].forEach((x, i) => p.line(x, [168, 194, 206, 194, 168][i], x, 218, { once: 1, w: 1.8 }).dot(x, 224, 3));
+    [262, 284].forEach((y, k) => { for (let x = 34 + k * 30; x < 590; x += 84) p.curve([[x, y], [x + 16, y - 7], [x + 32, y], [x + 48, y - 7]], { c: '#4b8fd6', once: 1, w: 3 }); });
+    p.star(350, 60).star(420, 90, 8, C.red);
+  },
+  day2(p) {
+    p.paper('#eef6ea');
+    p.rect(96, 104, 104, 82, { fill: C.blue, w: 3 }).face(148, 142, 1.5).line(148, 104, 148, 78).oval(148, 70, 9, 9, { fill: C.red });
+    p.rect(110, 194, 76, 66, { fill: C.grey, w: 3 }).line(110, 210, 70, 186).line(186, 210, 232, 176).line(130, 260, 130, 284).line(166, 260, 166, 284); p.oval(148, 226, 12, 12, { fill: C.yellow });
+    p.rect(262, 122, 104, 140, { fill: C.white, w: 3 }).poly([[252, 122], [376, 122], [314, 82]], { fill: C.orange }); p.oval(314, 142, 12, 12, { fill: C.white }).line(314, 142, 314, 134).line(314, 142, 321, 144);
+    [[276, 172], [332, 172], [276, 206], [332, 206]].forEach(([x, y]) => p.rect(x, y, 20, 20, { fill: C.blue, once: 1 })); p.rect(302, 226, 24, 36, { fill: C.brown });
+    p.rect(430, 78, 120, 104, { fill: C.white, w: 3 }).rect(422, 182, 136, 82, { fill: C.red, w: 3 }).oval(490, 214, 17, 17, { fill: C.white }).line(480, 214, 500, 214).rect(470, 240, 40, 18, { fill: '#4a5563' });
+    [[456, 160, C.yellow], [490, 162, C.green], [524, 158, C.purple], [472, 130, C.blue], [508, 128, C.orange]].forEach(([x, y, c]) => p.oval(x, y, 16, 16, { fill: c }).line(x - 15, y, x + 15, y, { once: 1, w: 2 }));
+    p.line(24, 286, 616, 284, { w: 3 }).star(230, 70).star(400, 60, 8, C.red).star(590, 130, 8, C.blue);
+  },
+  day3(p) {
+    p.paper('#f1ecf9');
+    [[110, 86, C.red], [530, 76, C.yellow], [586, 160, C.green]].forEach(([x, y, c]) => { for (let k = 0; k < 9; k++) { const a = k * .698; p.line(x + Math.cos(a) * 12, y + Math.sin(a) * 12, x + Math.cos(a) * 34, y + Math.sin(a) * 34, { c, once: 1, w: 4 }); } });
+    [[214, 150, 44, 120], [386, 150, 44, 120], [262, 116, 42, 154], [338, 116, 42, 154]].forEach(([x, y, w, h], i) => p.rect(x, y, w, h, { fill: i < 2 ? '#d7e6f5' : C.white, w: 3 }).poly([[x - 8, y], [x + w + 8, y], [x + w / 2, y - 58]], { fill: i < 2 ? C.blue : C.purple }));
+    p.rect(300, 92, 44, 178, { fill: C.white, w: 3 }).poly([[290, 92], [354, 92], [322, 22]], { fill: C.red }).poly([[322, 22], [322, 6], [344, 14]], { fill: C.yellow });
+    p.curve([[306, 270], [306, 236], [322, 222], [338, 236], [338, 270]], { fill: C.brown }); [[322, 120], [236, 184], [408, 184], [283, 150], [360, 150]].forEach(([x, y]) => p.oval(x, y, 7, 11, { fill: C.yellow, once: 1 }));
+    [[82, 210, C.orange], [116, 190, C.blue], [146, 214, C.green]].forEach(([x, y, c]) => p.oval(x, y, 17, 21, { fill: c }).line(x, y + 21, 114, 276, { once: 1, w: 1.8 }));
+    p.line(24, 274, 616, 272, { w: 3 }).star(180, 60, 8, C.orange).star(470, 230);
+  },
+  day4(p) {
+    p.paper('#fdeee9');
+    [70, 250].forEach(x => p.rect(x, 110, 24, 164, { fill: C.red, w: 3 })); p.poly([[30, 108], [314, 108], [280, 62], [64, 62]], { fill: '#7f8c9b', w: 3 }); p.line(94, 130, 250, 130);
+    lantern(p, 172, 192, 92, 116); tower(p, 386, 274, 250);
+    [[492, 214], [504, 182], [510, 150]].forEach(([x, y]) => p.poly([[x + 8, y - 10], [x - 14, y - 6], [x + 4, y + 12]], { fill: C.yellow, once: 1 }));
+    p.curve([[446, 254], [484, 236], [506, 200], [520, 152], [514, 116], [536, 96], [574, 102], [582, 118], [556, 128], [558, 164], [576, 208], [578, 272], [506, 274], [480, 262]], { closed: 1, fill: C.green, w: 3 });
+    p.dot(552, 110, 3.4).line(562, 180, 580, 188).line(540, 246, 540, 274);
+    p.line(24, 276, 616, 274, { w: 3 }).star(330, 60).star(446, 70, 8, C.blue).star(600, 60, 8, C.red);
+  },
+  day5(p) {
+    p.paper('#fdf6df');
+    p.poly([[70, 128], [204, 128], [216, 270], [58, 270]], { fill: C.orange, w: 3 }).curve([[104, 128], [110, 92], [164, 92], [170, 128]], { w: 3 }).face(137, 196, 1.7);
+    p.poly([[86, 126], [92, 66], [102, 52], [112, 66], [114, 126]], { fill: C.yellow }).poly([[178, 126], [180, 78], [196, 78], [196, 126]], { fill: C.blue });
+    p.rect(270, 138, 124, 130, { fill: C.blue, w: 3 }).curve([[306, 138], [306, 102], [358, 102], [358, 138]], { w: 3 }).line(296, 138, 296, 268).line(368, 138, 368, 268).face(332, 196, 1.6); [292, 372].forEach(x => p.oval(x, 276, 8, 8, { fill: C.grey }));
+    p.rect(438, 208, 78, 60, { fill: C.red }).line(477, 208, 477, 268, { w: 4, c: '#fbd062' }).curve([[477, 206], [456, 184], [450, 200], [477, 206], [504, 200], [498, 184], [477, 206]], { once: 1 });
+    plane(p, 510, 92, 1.15); p.line(400, 122, 448, 108, { dash: '7 9', c: '#8a97a5' });
+    p.line(24, 284, 616, 284, { w: 3 }).star(250, 70).star(586, 190, 8, C.green);
+  }
+};
+
+[['courses', SCENES, 1201], ['trips', TRIP, 5003]].forEach(([name, set, seed]) => {
+  const dir = path.join(__dirname, '..', 'img', name);
+  fs.mkdirSync(dir, { recursive: true });
+  Object.keys(set).forEach((k, i) => {
+    const p = Pen(seed + i * 977); set[k](p);
+    fs.writeFileSync(path.join(dir, k + '.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">\n${p.out.join('\n')}\n</svg>\n`);
+  });
+  console.log('img/' + name + '/ <- ' + Object.keys(set).join(', '));
 });
-console.log('img/courses/ <- ' + Object.keys(SCENES).join(', '));
