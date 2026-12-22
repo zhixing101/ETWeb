@@ -23,7 +23,7 @@
   };
   var ACTIONS = {
     register: '注册', login: '登录', logout: '退出', profile: '更新资料', password: '修改密码', enroll: '报名线路',
-    enroll_cancel: '取消报名', custom: '提交定制', journal: '发表感想', comment: '发表评论', like: '点赞', greeting: '收到月度祝福'
+    enroll_cancel: '取消报名', course_enroll: '报名课程', course_cancel: '取消课程报名', custom: '提交定制', journal: '发表感想', comment: '发表评论', like: '点赞', greeting: '收到月度祝福'
   };
 
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -57,7 +57,7 @@
       var u = Auth.current(), el = document.getElementById('site-header');
       if (!el) return;
       var site = Store.setting('site_name', '行知研学');
-      var nav = [['index.html#routes', '研学线路', 'routes'], ['index.html#journals', '旅行感想', 'journals']];
+      var nav = [['index.html#routes', '研学线路', 'routes'], ['courses.html', '研学课程', 'courses'], ['index.html#journals', '旅行感想', 'journals']];
       if (u) nav.push(['user.html', '用户中心', 'user']);
       if (u && u.role === 'admin') nav.push(['admin.html', '管理后台', 'admin']);
       el.innerHTML = '<div class="hd wrap"><a class="brand" href="index.html"><span class="brand-mark">' + UI.icon('history', 26) + '</span><span><b>' + esc(site) +

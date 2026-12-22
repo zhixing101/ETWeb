@@ -10,7 +10,7 @@
   var esc = UI.esc, main = document.getElementById('main');
 
   var TABS = [
-    ['运营', [['dash', '📊', '数据概览'], ['users', '👥', '用户管理'], ['routes', '🗺', '线路管理'], ['pricing', '💴', '定价管理'], ['enrolls', '🧳', '报名管理'], ['customs', '🧭', '定制需求']]],
+    ['运营', [['dash', '📊', '数据概览'], ['users', '👥', '用户管理'], ['routes', '🗺', '线路管理'], ['pricing', '💴', '定价管理'], ['enrolls', '🧳', '报名管理'], ['courses', '📚', '课程管理'], ['cenrolls', '📝', '课程报名'], ['customs', '🧭', '定制需求']]],
     ['内容', [['reviews', '💬', '评论管理'], ['journals', '✍️', '感想管理'], ['recs', '🎁', '推荐资源']]],
     ['系统', [['logs', '📜', '互动记录'], ['data', '💾', '数据与设置']]]
   ];
@@ -22,6 +22,7 @@
   function pendingCounts() {
     return {
       enrolls: count('enrollments', function (e) { return e.status === 'pending'; }),
+      cenrolls: count('course_enrollments', function (e) { return e.status === 'pending'; }),
       customs: count('custom_requests', function (c) { return c.status === 'pending'; }),
       reviews: count('reviews', function (v) { return v.status === 'pending'; })
     };
@@ -206,6 +207,58 @@
       }), '没有匹配的报名'));
   }
 
+  // ================= 课程管理 =================
+  function courses() {
+    var q = f('courses', 'q', ''), ct = f('courses', 'category', ''), st = f('courses', 'status', '');
+    var list = Store.all('courses').filter(function (c) { return (!ct || c.category === ct) && (!st || c.status === st) && match(q, [c.title, c.teacher, c.place]); });
+    return panel('课程管理', '时间一律按北京时间填写;「自动」课程到点会自己变成进行中、已结束', '<button class="btn btn-sm" id="add-course">+ 新增课程</button>',
+      toolbar('courses', { search: '搜索课程、老师、地点…', selects: [['category', [['', '全部类别']].concat(Courses.CATS)], ['status', STATUS_OPTS(['published', 'draft'])]] }) +
+      table(['编号', '课程', '类别 / 方式', '上课时间', '报名 / 名额', '进度', '状态', '操作'], list.map(function (c) {
+        return '<tr><td class="mut">' + c.id + '</td><td><b>' + esc(c.title) + '</b>' + (c.is_sample === 'yes' ? ' <span class="tag tag-mut">示例</span>' : '') + '<br><span class="small mut">' + esc(c.teacher) + '</span></td><td class="nowrap">' + esc(Courses.catName(c)) + '<br><span class="small mut">' + Courses.modeName(c) + '</span></td><td class="small">' + esc(Courses.when(c)) +
+          '</td><td>' + Courses.enrolled(c) + ' / ' + (esc(c.quota) || '不限') + '</td><td class="nowrap">' + Courses.phaseTag(c) + '</td><td>' + UI.badge(c.status) + '</td><td><div class="ops"><button class="btn btn-ghost btn-xs" data-act="edit-course" data-id="' + c.id + '">编辑</button>' +
+          '<button class="btn btn-ghost btn-xs" data-act="st" data-t="courses" data-st="' + (c.status === 'published' ? 'draft' : 'published') + '" data-id="' + c.id + '">' + (c.status === 'published' ? '下架' : '发布') + '</button><button class="btn btn-danger btn-xs" data-act="del-course" data-id="' + c.id + '">删除</button></div></td></tr>';
+      }), '没有匹配的课程'));
+  }
+  function courseForm(c) {
+    var isNew = !c; c = c || { category: 'coding', mode: 'online', phase: 'auto', status: 'draft', is_sample: 'no', cover: 'coding' };
+    var inp = function (label, name, extra) { return '<div class="field"><span>' + label + '</span><input name="' + name + '" value="' + esc(c[name]) + '" ' + (extra || '') + '></div>'; };
+    var sel = function (label, name, opts) { return '<div class="field"><span>' + label + '</span><select name="' + name + '">' + UI.options(opts, c[name]) + '</select></div>'; };
+    var m = UI.modal(isNew ? '新增课程' : '编辑课程 · ' + c.title, '<form>' + inp('课程名称 <em>*</em>', 'title', 'maxlength="60"') +
+      '<div class="grid3">' + sel('类别', 'category', Courses.CATS) + sel('方式', 'mode', [['online', '线上'], ['offline', '线下']]) + inp('老师', 'teacher') + '</div>' +
+      '<div class="grid3">' + sel('进度', 'phase', [['auto', '自动(按上课时间)'], ['anytime', '随时可学'], ['planned', '筹备中'], ['ended', '已结束']]) + inp('开始(北京时间)', 'start_at', 'placeholder="2026-12-26 20:30"') + inp('结束(北京时间)', 'end_at', 'placeholder="2026-12-26 21:30"') + '</div>' +
+      '<div class="grid3">' + inp('地点 / 参加方式', 'place') + inp('费用(元,空 = 不显示)', 'price', 'type="number" min="0"') + inp('名额(空 = 不限)', 'quota', 'type="number" min="1"') + '</div>' +
+      '<div class="grid3">' + sel('手绘封面', 'cover', Courses.COVERS) + inp('适合年龄', 'age_range') + sel('标记为示例', 'is_sample', [['no', '否'], ['yes', '是']]) + '</div>' +
+      '<div class="field"><span>简介 <em>*</em></span><textarea name="summary" style="min-height:70px">' + esc(c.summary) + '</textarea></div>' +
+      '<div class="field"><span>内容(每行一条)</span><textarea name="outline">' + esc(c.outline) + '</textarea></div>' +
+      '<div class="grid2">' + inp('站内学习页面(可空)', 'link', 'placeholder="如:book-charlotte.html"') + inp('按钮文字', 'link_text') + '</div>' + sel('状态', 'status', [['published', '已发布'], ['draft', '草稿']]) +
+      '<div class="form-actions"><button class="btn" type="submit">保存课程</button></div></form>', { wide: true });
+    m.body.querySelector('form').onsubmit = function (e) {
+      e.preventDefault(); var d = UI.form(e.target);
+      if (!d.title || !d.summary) return UI.toast('请填写课程名称和简介', 'bad');
+      if (d.phase === 'auto') {
+        var a = Courses.bj(d.start_at), z = Courses.bj(d.end_at);
+        if (!a || !z) return UI.toast('请按 2026-12-26 20:30 的格式填写开始和结束时间', 'bad');
+        if (z <= a) return UI.toast('结束时间要晚于开始时间', 'bad');
+      }
+      if (d.link && !Courses.safeLink(d.link)) return UI.toast('学习页面请填站内的 .html 文件名', 'bad');
+      if (isNew) Store.insert('courses', d); else Store.update('courses', c.id, d);
+      m.close(); UI.toast('课程已保存'); render();
+    };
+  }
+
+  // ================= 课程报名 =================
+  function cenrolls() {
+    var q = f('cenrolls', 'q', ''), st = f('cenrolls', 'status', ''), cs = f('cenrolls', 'course', '');
+    var list = Store.all('course_enrollments').filter(function (e) { return (!st || e.status === st) && (!cs || e.course_id === cs) && match(q, [e.student_name, e.contact, UI.userName(e.user_id)]); }).sort(desc);
+    return panel('课程报名', '当前筛选 ' + list.length + ' 条。只包含本浏览器(或已连接的 CSV 文件夹)里的报名', '<button class="btn btn-ghost btn-sm" data-act="export" data-t="course_enrollments">导出 CSV</button>',
+      toolbar('cenrolls', { search: '搜索参加人、联系方式…', selects: [['status', STATUS_OPTS(['pending', 'confirmed', 'cancelled'])], ['course', [['', '全部课程']].concat(Store.all('courses').map(function (c) { return [c.id, c.title]; }))]] }) +
+      table(['编号', '用户', '课程', '参加人', '联系方式', '备注', '状态', '报名时间', '操作'], list.map(function (e) {
+        var c = Store.get('courses', e.course_id), op = function (s, t) { return '<button class="btn btn-ghost btn-xs" data-act="st" data-t="course_enrollments" data-st="' + s + '" data-id="' + e.id + '">' + t + '</button>'; };
+        return '<tr><td class="mut">' + e.id + '</td><td>' + esc(UI.userName(e.user_id)) + '</td><td>' + esc(c ? c.title : '(课程已删除)') + '</td><td>' + esc(e.student_name) + '</td><td>' + esc(e.contact) + '</td><td><div class="clip small">' + esc(e.note) + '</div></td><td>' + UI.badge(e.status) +
+          '</td><td class="nowrap small">' + esc(e.created_at.slice(0, 16)) + '</td><td><div class="ops">' + (e.status !== 'confirmed' ? op('confirmed', '确认') : '') + (e.status !== 'cancelled' ? op('cancelled', '取消') : '') + '<button class="btn btn-danger btn-xs" data-act="del" data-t="course_enrollments" data-id="' + e.id + '">删除</button></div></td></tr>';
+      }), '还没有课程报名'));
+  }
+
   // ================= 定制需求 =================
   function customs() {
     var st = f('customs', 'status', '');
@@ -329,7 +382,7 @@
   }
 
   // ================= 渲染与事件 =================
-  var VIEWS = { dash: dash, users: users, routes: routes, pricing: pricing, enrolls: enrolls, customs: customs, reviews: reviews, journals: journals, recs: recs, logs: logs, data: data };
+  var VIEWS = { dash: dash, users: users, routes: routes, pricing: pricing, enrolls: enrolls, courses: courses, cenrolls: cenrolls, customs: customs, reviews: reviews, journals: journals, recs: recs, logs: logs, data: data };
   function tab() { var t = location.hash.slice(1); return VIEWS[t] ? t : 'dash'; }
   function render() {
     var t = tab(), y = window.scrollY, active = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
@@ -344,6 +397,7 @@
     var b;
     if ((b = document.getElementById('add-user'))) b.onclick = function () { userForm(null); };
     if ((b = document.getElementById('add-route'))) b.onclick = function () { routeForm(null); };
+    if ((b = document.getElementById('add-course'))) b.onclick = function () { courseForm(null); };
     if ((b = document.getElementById('add-rec'))) b.onclick = function () { recForm(null); };
     if ((b = document.getElementById('bulk-go'))) b.onclick = function () {
       var pct = Math.abs(+document.getElementById('bulk-pct').value || 0) * (+document.getElementById('bulk-dir').value), scope = document.getElementById('bulk-scope').value;
@@ -386,6 +440,13 @@
           if (n) throw new Error('该线路还有 ' + n + ' 条有效报名,请先下架或处理报名');
           if (!confirm('确定删除这条线路?')) break;
           Store.remove('routes', id); UI.toast('已删除'); render(); break;
+        }
+        case 'edit-course': courseForm(Store.get('courses', id)); break;
+        case 'del-course': {
+          var cn = count('course_enrollments', function (e) { return e.course_id === id && e.status !== 'cancelled'; });
+          if (cn) throw new Error('该课程还有 ' + cn + ' 条有效报名,请先下架或处理报名');
+          if (!confirm('确定删除这门课程?')) break;
+          Store.remove('courses', id); UI.toast('已删除'); render(); break;
         }
         case 'save-price': {
           var row = main.querySelector('[data-row="' + id + '"]'), d = {};

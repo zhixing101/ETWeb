@@ -13,6 +13,8 @@
     users: ['id', 'username', 'password_hash', 'salt', 'role', 'status', 'name', 'gender', 'birthday', 'phone', 'email', 'school', 'grade', 'guardian', 'guardian_phone', 'interests', 'bio', 'registered_at', 'last_login', 'login_count'],
     routes: ['id', 'title', 'theme', 'destination', 'days', 'start_date', 'price', 'discount_price', 'discount_note', 'quota', 'age_range', 'summary', 'highlights', 'itinerary', 'status', 'created_at'],
     enrollments: ['id', 'user_id', 'route_id', 'traveler_name', 'traveler_count', 'contact_phone', 'unit_price', 'amount', 'note', 'status', 'created_at'],
+    courses: ['id', 'title', 'category', 'mode', 'teacher', 'start_at', 'end_at', 'place', 'age_range', 'price', 'quota', 'cover', 'summary', 'outline', 'link', 'link_text', 'phase', 'is_sample', 'status', 'created_at'],
+    course_enrollments: ['id', 'user_id', 'course_id', 'student_name', 'contact', 'note', 'status', 'created_at'],
     custom_requests: ['id', 'user_id', 'destination', 'theme', 'days', 'people', 'budget', 'start_date', 'goals', 'status', 'quote_price', 'admin_reply', 'created_at'],
     reviews: ['id', 'route_id', 'user_id', 'author_name', 'rating', 'content', 'status', 'created_at'],
     journals: ['id', 'user_id', 'route_id', 'title', 'content', 'is_public', 'status', 'created_at'],
@@ -23,10 +25,10 @@
     settings: ['key', 'value', 'note']
   };
   var TABLE_NAMES = {
-    users: '用户', routes: '旅行线路', enrollments: '报名', custom_requests: '定制需求', reviews: '评论',
+    users: '用户', routes: '旅行线路', enrollments: '报名', courses: '研学课程', course_enrollments: '课程报名', custom_requests: '定制需求', reviews: '评论',
     journals: '旅行感想', likes: '点赞', logs: '互动记录', greetings: '月度祝福', recommendations: '推荐资源', settings: '系统设置'
   };
-  var PREFIX = { users: 'U', routes: 'R', enrollments: 'E', custom_requests: 'C', reviews: 'V', journals: 'J', likes: 'L', logs: 'G', greetings: 'M', recommendations: 'B' };
+  var PREFIX = { users: 'U', routes: 'R', enrollments: 'E', courses: 'K', course_enrollments: 'S', custom_requests: 'C', reviews: 'V', journals: 'J', likes: 'L', logs: 'G', greetings: 'M', recommendations: 'B' };
   var LS = 'edu.csv.';
   var db = {}, dir = null, mode = 'local', writing = {};
 

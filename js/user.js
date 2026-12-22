@@ -13,7 +13,7 @@
   if (fresh.length) setTimeout(function () { UI.toast('🎉 你收到了 ' + fresh.length + ' 封新的月度祝福!'); }, 300);
 
   var TABS = [
-    ['overview', '🏠', '概览'], ['profile', '👤', '个人信息'], ['enroll', '🧳', '我的报名'], ['custom', '🧭', '定制线路'],
+    ['overview', '🏠', '概览'], ['profile', '👤', '个人信息'], ['enroll', '🧳', '我的报名'], ['courses', '📚', '我的课程'], ['custom', '🧭', '定制线路'],
     ['journals', '✍️', '旅行感想'], ['greetings', '🎁', '月度祝福'], ['growth', '🌱', '成长记录'], ['security', '🔒', '账户安全']
   ];
   function mine(t) { return Store.all(t).filter(function (r) { return r.user_id === me.id; }); }
@@ -82,6 +82,18 @@
             '</td><td>' + esc(e.traveler_count) + '</td><td class="nowrap">' + UI.money(e.amount) + '</td><td>' + UI.badge(e.status) + '</td><td class="nowrap">' + esc(e.created_at.slice(0, 16)) +
             '</td><td>' + (e.status === 'pending' ? '<button class="btn btn-danger btn-xs" data-cancel="' + e.id + '">取消</button>' : '') + '</td></tr>';
         }).join('') + '</tbody></table></div>' : UI.empty('还没有报名记录,去看看感兴趣的线路吧'));
+  }
+
+  // ---------- 我的课程 ----------
+  function courses() {
+    var list = mine('course_enrollments').sort(desc);
+    return '<div class="panel"><div class="panel-hd"><div><h2>我的课程</h2><p>开课前可以取消报名</p></div><a class="btn btn-accent btn-sm" href="courses.html">+ 去看课程</a></div>' +
+      (list.length ? '<div class="table-wrap"><table><thead><tr><th>课程</th><th>上课时间</th><th>方式</th><th>参加人</th><th>报名状态</th><th></th></tr></thead><tbody>' + list.map(function (e) {
+        var c = Store.get('courses', e.course_id), ph = c ? Courses.phase(c) : '';
+        return '<tr><td>' + (c ? '<a href="courses.html#course=' + c.id + '">' + esc(c.title) + '</a>' : '(课程已删除)') + '</td><td>' + (c ? esc(Courses.when(c)) : '') + '</td><td class="nowrap">' + (c ? Courses.modeName(c) : '') +
+          '</td><td>' + esc(e.student_name) + '</td><td>' + UI.badge(e.status) + '</td><td><div class="ops">' + (c && e.status !== 'cancelled' ? '<button class="btn btn-ghost btn-xs" data-ccopy="' + e.id + '">复制报名信息</button>' : '') +
+          (e.status !== 'cancelled' && (ph === 'open' || ph === 'full') ? '<button class="btn btn-danger btn-xs" data-ccancel="' + e.id + '">取消</button>' : '') + '</div></td></tr>';
+      }).join('') + '</tbody></table></div>' : UI.empty('还没有报名课程')) + '</div>';
   }
 
   // ---------- 定制线路 ----------
@@ -165,7 +177,7 @@
       '<div class="form-actions"><button class="btn" type="submit">修改密码</button></div></form></div>';
   }
 
-  var VIEWS = { overview: overview, profile: profile, enroll: enroll, custom: custom, journals: journals, greetings: greetings, growth: growth, security: security };
+  var VIEWS = { overview: overview, profile: profile, enroll: enroll, courses: courses, custom: custom, journals: journals, greetings: greetings, growth: growth, security: security };
 
   function render() {
     var h = location.hash.slice(1), tab = h.split('-')[0];
@@ -190,6 +202,14 @@
         if (!confirm('确定取消这条报名吗?')) return;
         var e = Store.update('enrollments', b.dataset.cancel, { status: 'cancelled' });
         Store.log(me.id, 'enroll_cancel', e.route_id, '取消报名'); UI.toast('已取消报名'); render();
+      };
+    });
+    main.querySelectorAll('[data-ccopy]').forEach(function (b) { b.onclick = function () { Courses.copy(Store.get('course_enrollments', b.dataset.ccopy)); }; });
+    main.querySelectorAll('[data-ccancel]').forEach(function (b) {
+      b.onclick = function () {
+        if (!confirm('确定取消这门课的报名吗?')) return;
+        var e = Store.update('course_enrollments', b.dataset.ccancel, { status: 'cancelled' }), c = Store.get('courses', e.course_id);
+        Store.log(me.id, 'course_cancel', e.course_id, '取消了课程《' + (c ? c.title : '') + '》的报名'); UI.toast('已取消报名'); render();
       };
     });
     on('f-custom', function (f) {

@@ -190,6 +190,7 @@
   document.getElementById('q').oninput = function (e) { state.q = e.target.value.trim(); renderRoutes(); };
   document.getElementById('sort').onchange = function (e) { state.sort = e.target.value; renderRoutes(); };
   heroStats(); chips(); renderRoutes(); renderJournals();
+  Courses.home(document.getElementById('course-home'));
   var m = location.hash.match(/^#route=(\w+)/);
   if (m) openRoute(m[1]);
 })();

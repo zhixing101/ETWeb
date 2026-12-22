@@ -18,6 +18,7 @@
 | 端 | 页面 | 功能 |
 |---|---|---|
 | 大众端 | `index.html` | 浏览 / 搜索 / 按主题筛选线路,线路详情(亮点、行程、价格、名额),查看评论,点赞线路 / 评论 / 感想,发表评论(访客填昵称即可),旅行感想墙 |
+| 研学课程 | `courses.html` | 按类别(编程 / 建筑 / 图书 / 电影 / 音乐 / 人物)、线上线下、进度筛选;课程详情与报名;图书导读 `book-charlotte.html`(中日英朗读 + 跟读文字) |
 | 登录页 | `login.html` | 登录(可"记住我")、注册(记录注册日期) |
 | 用户端 | `user.html` | 概览(注册天数、下次祝福倒计时)、个人信息、报名线路 / 取消、提交定制教育旅行线路并查看回复、发表 / 编辑旅行感想、月度祝福、成长记录(全部互动时间线)、修改密码 |
 | 管理端 | `admin.html` | 数据概览、用户管理(新增 / 编辑 / 停用 / 重置密码 / 删除)、线路管理(发布 / 编辑 / 下架)、定价管理(逐条改价、优惠价、名额、批量调价)、报名管理(确认 / 取消)、定制需求回复与报价、评论管理(审核 / 隐藏 / 删除,可开启"新评论需审核")、感想管理、推荐资源库、互动记录、CSV 数据与设置 |
@@ -31,12 +32,21 @@
 
 想马上看到效果:管理后台 →「数据与设置」→「时间 +30 天」,再用会员账号登录。
 
+## 研学课程
+- 在后台「课程管理」新增和修改课程,「课程报名」查看报名。
+- 时间一律填**北京时间**(如 `2026-12-26 20:30`)。进度选「自动」时,到点会自己从「可以报名」变成「正在上课」「已结束」;访问者在别的时区时会额外显示当地时间。
+- **报名记录只保存在报名者自己的浏览器里,老师看不到**,所以报名后会提供「复制报名信息」,由报名者发给老师。要自动收集报名,需要后端或在线表单。
+- 封面是手绘风格的 SVG(`img/courses/`),由 `node tools/draw-covers.js` 生成。
+- 标着「示例」的课程是占位内容,正式使用前请修改或下架。
+
 ## 数据:CSV 文件
 | 文件 | 内容 |
 |---|---|
 | users.csv | 用户(密码为加盐 SHA-256,不存明文;含注册日期、最近登录、登录次数) |
 | routes.csv | 旅行线路与定价 |
 | enrollments.csv | 报名 |
+| courses.csv | 研学课程 |
+| course_enrollments.csv | 课程报名 |
 | custom_requests.csv | 定制需求与回复 |
 | reviews.csv | 评论 |
 | journals.csv | 旅行感想 |
@@ -55,7 +65,7 @@
 ## 目录
 ```
 edu-travel/
-├─ index.html  login.html  user.html  admin.html
+├─ index.html  courses.html  book-charlotte.html  login.html  user.html  admin.html
 ├─ css/style.css
 ├─ js/
 │  ├─ csv.js       CSV 解析 / 生成
@@ -64,10 +74,14 @@ edu-travel/
 │  ├─ auth.js      登录 / 注册 / 会话
 │  ├─ ui.js        页头、弹窗、提示、点赞与统计
 │  ├─ monthly.js   每月祝福
+│  ├─ courses.js   研学课程(列表、报名,各页面共用)
+│  ├─ book.js      图书导读页
 │  ├─ public.js  login.js  user.js  admin.js   各页面逻辑
 │  └─ seed.js      初始数据(由 data/*.csv 生成)
 ├─ data/*.csv      初始演示数据
-└─ tools/build-seed.js
+├─ img/courses/    课程手绘封面
+├─ media/          朗读音频与文字
+└─ tools/build-seed.js  draw-covers.js
 ```
 
 ## 注意

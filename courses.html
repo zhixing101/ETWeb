@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>研学课程 · 行知研学</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="courses">
+<!-- 研学课程:分类浏览、线上 / 线下、报名(报名需登录) -->
+<header id="site-header"></header>
+<main class="section" style="padding-top:36px">
+  <div class="wrap">
+    <div class="sec-hd"><div><h2>研学课程</h2><p>编程、建筑、图书、电影、音乐、人物,线上线下都有</p></div></div>
+    <div id="course-top"></div>
+    <div class="course-filters">
+      <div class="chips" id="f-cat" role="group" aria-label="类别"></div>
+      <div class="chips" id="f-mode" role="group" aria-label="方式"></div>
+      <div class="chips" id="f-ph" role="group" aria-label="进度"></div>
+    </div>
+    <div id="course-list"></div>
+  </div>
+</main>
+<script src="js/csv.js"></script>
+<script src="js/sha256.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/store.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/courses.js"></script>
+<script>Store.init().then(function () { UI.header('courses'); Courses.page(); });</script>
+</body>
+</html>

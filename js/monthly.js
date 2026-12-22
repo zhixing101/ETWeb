@@ -44,6 +44,7 @@
       case 'register': return '注册加入平台,开启教育旅行之旅';
       case 'enroll': return '报名了研学线路' + title;
       case 'enroll_cancel': return '调整了行程安排,取消了' + title + '的报名';
+      case 'course_enroll': case 'course_cancel': return l.detail;
       case 'custom': return '提交了一份定制研学需求:' + (l.detail || '');
       case 'journal': return '写下旅行感想' + (l.detail ? '「' + l.detail + '」' : '');
       case 'comment': return '为线路' + title + '留下评论';

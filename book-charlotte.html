@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>一起读《夏洛的网》 · 行知研学</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- 图书课:《夏洛的网》中日英三语导读(朗读 + 跟读文字 + 讨论题) -->
+<header id="site-header"></header>
+<main class="wrap book">
+  <p><a href="courses.html">← 研学课程</a></p>
+  <div class="book-top">
+    <img src="img/courses/book.svg" alt="手绘:摊开的书和台灯" width="640" height="320">
+    <div>
+      <h1 id="b-title"></h1>
+      <p class="mut" id="b-about"></p>
+      <div class="chips" role="group" aria-label="语言">
+        <button class="chip" data-l="zh">中文</button><button class="chip" data-l="ja" lang="ja">日本語</button><button class="chip" data-l="en" lang="en">English</button>
+      </div>
+      <audio id="b-audio" controls preload="metadata"></audio>
+      <p class="small mut" id="b-tip"></p>
+    </div>
+  </div>
+  <ol class="read" id="b-read"></ol>
+  <h2 id="b-qt"></h2>
+  <ul class="book-q" id="b-q"></ul>
+  <p class="small mut" id="b-note"></p>
+</main>
+<script src="js/csv.js"></script>
+<script src="js/sha256.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/store.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script src="media/book-charlotte/data.js"></script>
+<script src="js/book.js"></script>
+</body>
+</html>
