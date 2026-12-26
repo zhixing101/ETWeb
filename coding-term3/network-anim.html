@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>网络是怎么让赛车游戏跑起来的 · 蒋老师的编程课</title>
+<style>
+:root{--ink:#1f2937;--red:#c81e2d;--grass:#c9e8a8;--sky:#bfe3fa;--pink:#f9a8c0;--sun:#ffe08a;--cream:#fbf6e6;--mut:#6b7280}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.6 "Yu Gothic","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+header{background:var(--grass);border-bottom:3px solid var(--ink);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:19px}
+main{max-width:1040px;margin:0 auto;padding:12px}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+.tabs button{flex:1;font:inherit;font-weight:700;padding:8px 10px;border:2px solid var(--ink);border-radius:12px;background:#fff;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+.tabs button.on{background:var(--sun)}
+#cv{width:100%;display:block;border:3px solid var(--ink);border-radius:16px;background:#fffdf5;box-shadow:5px 5px 0 var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 6px}
+.bar button{font:inherit;font-weight:700;background:var(--sun);border:2px solid var(--ink);border-radius:12px;padding:5px 14px;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+.bar label{font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips button{font:inherit;font-size:13px;padding:2px 10px;border-radius:14px;border:2px solid var(--ink);background:#fff;cursor:pointer}
+.chips button.on{background:var(--pink)}
+.cap{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:10px 14px;margin-top:6px}
+.cap h2{margin:0 0 2px;font-size:20px;color:var(--red)}.cap p{margin:4px 0}
+.tip{font-size:14px;color:#374151;background:#fff7d6;border-radius:8px;padding:4px 10px;margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:6px}
+#todo{display:none;margin-top:8px}#todo.show{display:block}
+#todo ul{margin:4px 0 0;padding-left:1.2em}#todo li{margin:2px 0}
+.small{font-size:13px;color:var(--mut)}
+</style></head><body>
+<header><h1>🐮 网络是怎么让赛车游戏跑起来的</h1><span class="small">蒋老师的编程课 · 第三期 · 3-4 ~ 3-6 网络</span></header>
+<main>
+<div class="tabs"><button id="t1" class="on">① 一个人:点 Start 发生了什么</button><button id="t2">② 两个城市的人一起玩:要改什么</button></div>
+<canvas id="cv" width="960" height="500"></canvas>
+<div class="legend" id="lg"></div>
+<div class="bar"><button id="prev">⏮ 上一步</button><button id="play">▶ 播放</button><button id="next">下一步 ⏭</button><button id="redo">↻ 重来</button>
+<span id="ctl2" style="display:none;gap:12px;flex-wrap:wrap;align-items:center"><label>延迟 <input id="lat" type="range" min="20" max="400" step="10" value="150"> <b id="latv">150 ms</b></label>
+<label>每秒发 <select id="rate"><option>5</option><option selected>10</option><option>20</option><option>60</option></select> 次</label>
+<label><input type="checkbox" id="pred"> 预测 + 平滑</label></span></div>
+<div class="chips" id="chips"></div>
+<div class="cap"><h2 id="ct"></h2><p id="cx"></p><div class="tip" id="cf"></div>
+<div id="todo"><b>要改的地方(清单)</b><ul>
+<li><b>加一台服务器</b>:所有人都连到它,用 WebSocket 这样的“一直开着的电话线”</li>
+<li><b>只发“状态”,不发画面</b>:位置、速度、方向,一个包只有几十个字节</li>
+<li><b>房间和匹配</b>:谁和谁在同一局,每人一个编号</li>
+<li><b>统一时钟</b>:服务器喊“3·2·1·GO”,大家按同一时间起跑</li>
+<li><b>预测和平滑</b>:延迟躲不掉,就用预测把画面补顺</li>
+<li><b>服务器说了算</b>:撞车、名次由服务器判定,防作弊</li>
+<li><b>离玩家近的服务器</b>:东京的人连东京机房,延迟更低</li></ul></div></div>
+</main>
+<script>
+const cv=document.getElementById('cv'),g=cv.getContext('2d'),W=960,H=500,$=id=>document.getElementById(id);
+const INK='#1f2937',RED='#c81e2d',GRASS='#c9e8a8',SKY='#bfe3fa',PINK='#f9a8c0',SUN='#ffe08a';
+function fit(){const r=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth;cv.width=w*r;cv.height=w*H/W*r;}
+addEventListener('resize',fit);
+function rr(x,y,w,h,r,f,s){g.beginPath();g.roundRect(x,y,w,h,r);if(f){g.fillStyle=f;g.fill();}if(s){g.strokeStyle=s;g.lineWidth=2.5;g.stroke();}}
+function tx(t,x,y,sz=14,c=INK,al='center',b=false){g.font=(b?'700 ':'')+sz+'px "Yu Gothic","PingFang SC","Microsoft YaHei",sans-serif';g.fillStyle=c;g.textAlign=al;g.textBaseline='middle';g.fillText(t,x,y);}
+function plen(p){let s=0;for(let i=1;i<p.length;i++)s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return s;}
+function pat(p,d){for(let i=1;i<p.length;i++){const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(d<=l||i==p.length-1){const k=Math.min(1,d/l);return[p[i-1][0]+(p[i][0]-p[i-1][0])*k,p[i-1][1]+(p[i][1]-p[i-1][1])*k,i-1];}d-=l;}}
+// ---------- 通用:包 ----------
+let pk=[],now=0;
+function spawn(path,o){const L=plen(path);pk.push(Object.assign({path,L,d:0,speed:o.speed||260,col:SUN,label:'',delay:0},o));}
+function stepPk(dt){for(const p of pk){if(p.delay>0){p.delay-=dt;continue;}p.d+=p.speed*dt;if(p.d>=p.L&&!p.done){p.done=true;p.onArrive&&p.onArrive();}}pk=pk.filter(p=>!p.done);}
+function drawPk(){for(const p of pk){if(p.delay>0)continue;const[x,y]=pat(p.path,p.d);g.beginPath();g.arc(x,y,p.r||9,0,7);g.fillStyle=p.col;g.fill();g.strokeStyle=INK;g.lineWidth=2;g.stroke();if(p.n)tx(p.n,x,y+1,11,INK,'center',true);if(p.label)tx(p.label,x,y-18,12,INK,'center',true);}}
+// ---------- 小赛道 ----------
+function track(cx,cy,rx,ry){g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,7);g.strokeStyle='#8b94a3';g.lineWidth=16;g.stroke();g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([6,8]);g.stroke();g.setLineDash([]);}
+function car(cx,cy,rx,ry,a,col,al=1,lab){const x=cx+Math.cos(a)*rx,y=cy+Math.sin(a)*ry;g.save();g.globalAlpha=al;g.translate(x,y);g.rotate(a+Math.PI/2);rr(-7,-11,14,22,4,col,INK);g.fillStyle='#fff';g.fillRect(-4,-7,8,5);g.restore();if(lab)tx(lab,x,y-17,11,INK,'center',true);}
+// ---------- 设备 ----------
+function laptop(x,y,w,screen,name,t){rr(x-w/2,y-w*.35,w,w*.62,8,'#e5e7eb',INK);rr(x-w/2+6,y-w*.35+6,w-12,w*.62-12,4,'#fff');const sx=x-w/2+6,sy=y-w*.35+6,sw=w-12,sh=w*.62-12;
+ if(screen==='blank'){g.fillStyle='#f3f4f6';g.fillRect(sx,sy,sw,sh);tx('…',x,y-w*.04,22);}
+ else if(screen==='start'){g.fillStyle=GRASS;g.fillRect(sx,sy,sw,sh);rr(x-32,y-w*.08,64,26,8,RED,INK);tx('START',x,y-w*.08+13,14,'#fff','center',true);}
+ else{g.fillStyle=GRASS;g.fillRect(sx,sy,sw,sh);const cx=x,cy=y-w*.04,rx=sw*.32,ry=sh*.3;track(cx,cy,rx,ry);car(cx,cy,rx,ry,screen==='play'?t*2:Math.PI*1.5,RED);}
+ g.fillStyle='#9ca3af';g.fillRect(x-w*.6,y+w*.27,w*1.2,6);tx(name,x,y+w*.27+22,13,INK,'center',true);}
+function server(x,y,flash,split){for(let i=0;i<3;i++){rr(x-34,y-46+i*30,68,24,6,flash&&i==0?SUN:'#e5e7eb',INK);g.fillStyle='#4ade80';g.beginPath();g.arc(x+22,y-34+i*30,4,0,7);g.fill();}tx('服务器',x,y+56,13,INK,'center',true);
+ if(split){for(let i=0;i<6;i++){const a=now*3+i;rr(x-60+i*0+Math.cos(a)*3-6+((i%3)*18)-8,y-86+(i<3?0:20),14,14,3,[PINK,SKY,SUN,GRASS,PINK,SKY][i],INK);}tx('切成 6 小块',x,y-100,12,RED,'center',true);}}
+// ================= 模式 1 =================
+const N1={dev:[110,290],rt:[300,290],onu:[455,290],isp:[610,290],srv:[850,290],dns:[610,120]};
+const PA={req:[N1.dev,N1.rt,N1.onu,N1.isp,N1.srv],resp:[N1.srv,N1.isp,N1.onu,N1.rt,N1.dev],dq:[N1.dev,N1.rt,N1.onu,N1.isp,N1.dns],da:[N1.dns,N1.isp,N1.onu,N1.rt,N1.dev]};
+let m1={screen:'blank',flash:false,split:false,got:0,hi:null,done:false};
+function drawLinks1(){const L=[[N1.dev,N1.rt,'wifi'],[N1.rt,N1.onu,'cable'],[N1.onu,N1.isp,'fiber'],[N1.isp,N1.srv,'fiber'],[N1.isp,N1.dns,'fiber']];
+ for(const[a,b,k]of L){g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);
+  if(k==='wifi'){g.setLineDash([3,9]);g.strokeStyle='#9ca3af';g.lineWidth=2;g.stroke();g.setLineDash([]);for(let i=0;i<3;i++){const r=((now*40+i*22)%66);g.beginPath();g.arc(N1.rt[0]-6,N1.rt[1]-34,r*.45,Math.PI*1.1,Math.PI*1.9);g.strokeStyle='rgba(59,91,169,'+(1-r/66)+')';g.lineWidth=3;g.stroke();}}
+  else if(k==='cable'){g.strokeStyle='#6b7280';g.lineWidth=5;g.stroke();}
+  else{g.strokeStyle='#7dd3fc';g.lineWidth=7;g.stroke();g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([2,20]);g.lineDashOffset=-now*90;g.stroke();g.setLineDash([]);}}
+ tx('📶 WiFi(电波)',205,238,12,'#3b5ba9','center',true);tx('网线',378,262,12,'#6b7280','center',true);tx('💡 光纤(光脉冲)',533,262,12,'#0284c7','center',true);tx('光纤骨干',730,262,12,'#0284c7','center',true);}
+function draw1(){
+ drawLinks1();
+ rr(N1.rt[0]-30,N1.rt[1]-18,60,36,8,'#fff',INK);tx('路由器',N1.rt[0],N1.rt[1],13,INK,'center',true);
+ rr(N1.onu[0]-30,N1.onu[1]-18,60,36,8,'#fff',INK);tx('光猫',N1.onu[0],N1.onu[1],13,INK,'center',true);
+ rr(N1.isp[0]-42,N1.isp[1]-22,84,44,8,SKY,INK);tx('运营商机房',N1.isp[0],N1.isp[1],13,INK,'center',true);
+ rr(N1.dns[0]-48,N1.dns[1]-22,96,44,10,PINK,INK);tx('📒 DNS 电话簿',N1.dns[0],N1.dns[1],13,INK,'center',true);
+ server(N1.srv[0],N1.srv[1]-10,m1.flash,m1.split);
+ laptop(N1.dev[0],N1.dev[1]-10,130,m1.screen,'你的电脑(浏览器)',now);
+ if(m1.screen==='start'&&Math.sin(now*6)>0){g.beginPath();g.arc(N1.dev[0]+18,N1.dev[1]-20,16,0,7);g.strokeStyle=RED;g.lineWidth=3;g.stroke();tx('👆 点!',N1.dev[0]+60,N1.dev[1]-62,14,RED,'center',true);}
+ if(m1.got>0&&m1.got<6){for(let i=0;i<m1.got;i++)rr(N1.dev[0]-60+i*20,N1.dev[1]+78,16,16,3,[PINK,SKY,SUN,GRASS,PINK,SKY][i],INK);tx('收到 '+m1.got+'/6 块,按编号拼',N1.dev[0],N1.dev[1]+108,12,RED,'center',true);}
+
+ drawPk();
+ if(m1.screen==='play')tx('🏎 游戏在你自己的电脑里跑,不走网络',N1.dev[0]+250,N1.dev[1]+120,15,RED,'center',true);
+}
+const S1=[
+ {t:'1. 点 Start(打开游戏)',x:'你点下 Start,或者在浏览器里打开赛车游戏的网址。浏览器只认得“数字地址”,还不知道游戏住在哪台电脑里。',f:'小知识:赛车游戏是一个网页,里面是 HTML、CSS、JavaScript 和图片。',dur:3500,
+  enter(){m1={screen:'start',flash:false,split:false,got:0};pk=[];}},
+ {t:'2. 先问“电话簿”(DNS)',x:'浏览器把“网址”发给 DNS。DNS 像电话簿,把名字翻译成数字地址 IP。包从电脑出发,先走 WiFi 到路由器。',f:'WiFi 是电波,在空气里传;到了路由器就换成网线和光纤。示例 IP 203.0.113.8 只是演示。',dur:6500,
+  enter(){m1.screen='blank';spawn(PA.dq,{label:'race 的地址?',onArrive(){spawn(PA.da,{label:'IP 203.0.113.8',col:PINK});}});}},
+ {t:'3. 请求飞向服务器',x:'知道地址后,电脑发出请求包“请把游戏给我”。路线:WiFi → 路由器 → 光猫 → 光纤 → 运营商机房 → 服务器。每经过一站,路由器都会决定“下一站往哪走”。',f:'光纤里传的是光脉冲,速度约每秒 20 万公里,约为光速的三分之二。',dur:7000,
+  enter(){spawn(PA.req,{label:'GET 赛车游戏',onArrive(){m1.flash=true;setTimeout(()=>m1.flash=false,800);}});}},
+ {t:'4. 服务器分包',x:'服务器找到游戏文件,太大了,一次送不走。它把文件切成很多小包,每个包写上编号和收件地址。',f:'分包:包可以走不同的路,谁先到谁后到都没关系,到了再按编号拼。',dur:3800,
+  enter(){m1.split=true;}},
+ {t:'5. 小包回传',x:'小包沿着原路(也可能是别的路)一块块飞回你的电脑。你的电脑一块一块收,按编号排好。',f:'这一来一回需要的时间就是“延迟”,常用 ping 来量,单位是毫秒。',dur:8500,
+  enter(){m1.split=false;m1.got=0;for(let i=0;i<6;i++)spawn(PA.resp,{n:i+1,col:[PINK,SKY,SUN,GRASS,PINK,SKY][i],delay:i*.45,speed:300,onArrive(){m1.got++;if(m1.got>=6){m1.screen='game';}}});}},
+ {t:'6. 拼好并显示',x:'6 块都到齐,浏览器把它们拼成完整的网页,再画到屏幕上:赛道和赛车出现了。',f:'浏览器画画面也要时间,但这一步发生在你的电脑里,不在网络上。',dur:3500,
+  enter(){pk=[];m1.got=0;m1.screen='game';}},
+ {t:'7. 开跑:游戏在本地运行',x:'现在游戏已经全部在你的电脑里了。你按方向键,赛车每秒画 60 次,全是电脑自己算,不再需要网络——所以一个人玩,断网也能继续。',f:'问题来了:如果对手在另一个城市呢?看第 ② 页。',dur:6000,
+  enter(){m1.screen='play';}}];
+// ================= 模式 2 =================
+const A={x:160,y:340,rx:84,ry:42,cy:352},B={x:800,y:340,rx:84,ry:42};
+const PM={aS:[[160,255],[160,170],[480,92]],sB:[[480,92],[800,170],[800,255]],bS:[[800,255],[800,170],[480,92]],sA:[[480,92],[160,170],[160,255]]};
+let m2={net:false,ghost:false,pred:false,flash:false,go:false,stage:0};
+let sim=0,lastSend=0,bufA=null,bufB=null;const wA=2.6,wB=3.1; // 弧度/模拟秒
+const SLOW=.18;
+function reset2(){pk=[];sim=0;lastSend=0;bufA=null;bufB=null;}
+function lat(){return +$('lat').value;}
+function sendTick(){const T=1/ +$('rate').value;while(sim-lastSend>=T){lastSend+=T;if(!m2.net)continue;const t=lastSend,pa=wA*t,pb=wB*t,leg=lat()/2000/SLOW;
+ // 用模拟时间走路径:速度=路径长/腿时间
+ const sa=plen(PM.aS)/leg;spawn(PM.aS,{col:PINK,speed:sa,r:6,onArrive(){m2.flash=true;spawn(PM.sB,{col:PINK,speed:plen(PM.sB)/leg,r:6,onArrive(){bufB={t:sim,p:pa,ts:t};}});}});
+ const sb=plen(PM.bS)/leg;spawn(PM.bS,{col:SKY,speed:sb,r:6,onArrive(){spawn(PM.sA,{col:SKY,speed:plen(PM.sA)/leg,r:6,onArrive(){bufA={t:sim,p:pb,ts:t};}});}});}}
+function ghostAng(buf,w){if(!buf)return null;return $('pred').checked?buf.p+w*(sim-buf.ts):buf.p;}
+function panel(P,name,col,own,oppName,oppCol,ghost,w){rr(P.x-130,P.y-95,260,215,14,'#fff',INK);tx(name,P.x,P.y-80,14,INK,'center',true);
+ g.fillStyle=GRASS;g.fillRect(P.x-122,P.y-66,244,170);track(P.x,P.y+10,P.rx,P.ry);
+ car(P.x,P.y+10,P.rx,P.ry,own,col,1,'我');
+ if(m2.ghost&&ghost!=null)car(P.x,P.y+10,P.rx,P.ry,ghost,oppCol,.55,oppName+'(延迟)');}
+function draw2(){
+ for(const[p,col]of[[PM.aS.concat([PM.sB[1],PM.sB[2]]),PINK],[PM.bS.concat([PM.sA[1],PM.sA[2]]),SKY]]){g.beginPath();g.moveTo(p[0][0],p[0][1]);for(let i=1;i<3;i++)g.lineTo(p[i][0],p[i][1]);g.strokeStyle=m2.net?'#7dd3fc':'#e5e7eb';g.lineWidth=m2.net?6:3;g.setLineDash(m2.net?[]:[4,8]);g.stroke();g.setLineDash([]);}
+ // 服务器(云)
+ g.beginPath();g.fillStyle=m2.flash?SUN:'#e0f2fe';g.strokeStyle=INK;g.lineWidth=2.5;[[440,92,28],[480,78,34],[520,92,28],[480,100,40]].forEach(c=>{g.moveTo(c[0]+c[2],c[1]);g.arc(c[0],c[1],c[2],0,7);});g.fill();g.stroke();
+ tx(m2.net?'游戏服务器':'(没有服务器)',480,92,14,INK,'center',true);
+ tx('光纤 / 海底光缆',320,128,12,'#0284c7','center',true);tx('光纤 / 海底光缆',640,128,12,'#0284c7','center',true);
+ const ang=wA*sim,angB=wB*sim;
+ panel(A,'🗾 东京 · 玩家 A(WiFi)',RED,ang,'B',SKY,ghostAng(bufA,wB),wB);
+ panel(B,'🐼 成都 · 玩家 B(WiFi)',SKY,angB,'A',RED,ghostAng(bufB,wA),wA);
+ if(m2.ghost){const pr=$('pred').checked,lagms=Math.round(lat()+1000/$('rate').value/2),txt=pr?'已预测补顺:几乎对齐(猜错时会被纠正)':'对手的画面比真实慢约 '+lagms+' ms';
+  if(bufA)tx(txt,A.x,A.y+135,12,RED,'center',true);if(bufB)tx(txt,B.x,B.y+135,12,RED,'center',true);}
+ if(!m2.net){tx('各玩各的,互相看不见',480,300,16,RED,'center',true);tx('📏 东京到成都约 3000 多公里',480,335,13,'#374151');tx('光在光纤里跑一趟也要十几毫秒',480,358,13,'#374151');}
+ if(m2.go){tx(m2.go,480,250,34,RED,'center',true);}
+ if(m2.net&&!m2.go){tx('小包 = 位置+速度+方向(几十字节)',480,300,13,'#374151','center',true);tx('粉点:A 的状态 · 蓝点:B 的状态',480,322,13,'#374151');}
+ drawPk();
+}
+const S2=[
+ {t:'1. 先看:各玩各的',x:'现在东京的 A 和成都的 B 各自打开游戏。游戏都在自己电脑里运行,赛车只听自己的键盘。他们互相看不到,因为没有任何东西把两台电脑连起来。',f:'想一起玩,就得让两台电脑“说话”:交换车的位置。',dur:4500,
+  enter(){reset2();m2={net:false,ghost:false,pred:false,flash:false,go:false};$('pred').checked=false;}},
+ {t:'2. 加一台服务器,只发“状态”',x:'每一秒钟,每台电脑发出好多个小包(粉点是 A 的,蓝点是 B 的)。包里不是画面,只有“我在哪、多快、朝哪”。路线:WiFi → 光纤 → 服务器。',f:'发状态比发视频省得多:几十个字节,对比一帧画面几十万字节。',dur:8000,
+  enter(){reset2();m2.net=true;m2.ghost=false;}},
+ {t:'3. 服务器转发,对手出现了',x:'服务器收到 A 的状态,转给 B;收到 B 的,转给 A。于是每个人的赛道上都多了一辆半透明的“对手车”。',f:'服务器还负责:谁在哪个房间、判断撞车和名次(服务器说了算,防作弊)。',dur:8000,
+  enter(){m2.net=true;m2.ghost=true;}},
+ {t:'4. 延迟:对手的车总是慢一点',x:'小包从东京到成都要时间,所以你看到的对手,永远是“过去的他”。拖动下面的“延迟”滑块,看半透明的车怎么落后。每秒发的次数少,车还会一跳一跳的。',f:'延迟来自:距离、WiFi、路由器排队、服务器处理。同城几毫秒,跨国一百多毫秒很常见。',dur:11000,
+  enter(){m2.net=true;m2.ghost=true;$('pred').checked=false;}},
+ {t:'5. 预测 + 平滑',x:'办法:根据对手“上一次的位置和速度”,猜他现在在哪(航位推算),再平滑地移动过去。勾上“预测 + 平滑”,半透明的车几乎贴上真实的车,而且不再一跳一跳。',f:'猜错了怎么办?下一个包到的时候悄悄纠正。大多数网络游戏都这样做。',dur:9000,
+  enter(){m2.net=true;m2.ghost=true;$('pred').checked=true;}},
+ {t:'6. 一起起跑,服务器统一裁判',x:'最后,服务器给大家同一个倒计时,“3·2·1·GO”,两个人同时起跑;撞车、名次也由服务器说了算。这就是从“一个人玩”到“异地一起玩”要改的东西。',f:'完整清单在下面。想让延迟更低,就用离玩家近的服务器。',dur:9000,
+  enter(){m2.net=true;m2.ghost=true;$('pred').checked=true;let c=3;m2.go='3';const iv=setInterval(()=>{c--;m2.go=c>0?String(c):(c==0?'GO!':false);if(c<-1||cur!==5||mode!==2){clearInterval(iv);m2.go=false;}},900);}}];
+// ================= 控制 =================
+let mode=1,cur=0,playing=false,stepT=0,last=performance.now();
+const STEPS=()=>mode===1?S1:S2;
+function setMode(m){mode=m;$('t1').classList.toggle('on',m===1);$('t2').classList.toggle('on',m===2);$('ctl2').style.display=m===2?'inline-flex':'none';$('todo').classList.remove('show');
+ $('lg').innerHTML=m===1?'<span>📶 WiFi:电波,在空气里</span><span>🔌 网线</span><span>💡 光纤:光脉冲</span><span>🟡 小包</span><span>📒 DNS:名字→数字地址</span>':'<span>🔴 玩家 A 的车</span><span>🔵 玩家 B 的车</span><span>半透明 = 对方的车(收到的延迟画面)</span><span>粉点/蓝点 = 状态小包</span>';
+ pk=[];go(0);}
+function chips(){$('chips').innerHTML='';STEPS().forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.t;b.className=i===cur?'on':'';b.onclick=()=>{go(i)};$('chips').append(b);});}
+function go(i){cur=Math.max(0,Math.min(STEPS().length-1,i));const s=STEPS()[cur];stepT=0;pk=[];s.enter();$('ct').textContent=s.t;$('cx').textContent=s.x;$('cf').textContent='💡 '+s.f;$('todo').classList.toggle('show',mode===2&&cur===5);chips();}
+$('t1').onclick=()=>setMode(1);$('t2').onclick=()=>{setMode(2);};
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);$('redo').onclick=()=>{playing=false;$('play').textContent='▶ 播放';go(0);};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'⏸ 暂停':'▶ 播放';if(playing&&cur===STEPS().length-1&&stepT>STEPS()[cur].dur)go(0);};
+$('lat').oninput=()=>$('latv').textContent=$('lat').value+' ms';
+cv.onclick=e=>{if(mode===1&&cur===0){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(Math.hypot(x-N1.dev[0],y-N1.dev[1])<90)go(1);}};
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;now+=dt;stepT+=dt*1000;
+ if(mode===2){sim+=dt*SLOW;sendTick();}
+ stepPk(dt);
+ if(playing&&stepT>STEPS()[cur].dur){if(cur<STEPS().length-1)go(cur+1);else{playing=false;$('play').textContent='▶ 播放';}}
+ const r=Math.min(2,window.devicePixelRatio||1),k=cv.width/W;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,W,H);
+ if(mode===1)draw1();else draw2();
+ requestAnimationFrame(loop);}
+fit();setMode(1);requestAnimationFrame(loop);
+</script></body></html>

@@ -40,7 +40,7 @@
   }
   function catName(c) { var x = CATS.find(function (k) { return k[0] === c.category; }); return x ? x[1] : '其他'; }
   function modeName(c) { return c.mode === 'offline' ? '线下' : '线上'; }
-  function safeLink(s) { return /^[\w-]+\.html$/.test(s || '') ? s : ''; }
+  function safeLink(s) { return /^[\w-]+(\/[\w-]+)*\.html$/.test(s || '') ? s : ''; }
   function coverSrc(c) { return 'img/courses/' + (COVERS.some(function (k) { return k[0] === c.cover; }) ? c.cover : 'coding') + '.svg'; }
   function phaseTag(c) { var s = PHASE[phase(c)]; return '<span class="c-tag c-' + s[1] + '">' + s[0] + '</span>'; }
   function published() {
