@@ -46,6 +46,7 @@ main{max-width:1040px;margin:0 auto;padding:12px}
 <li><b>离玩家近的服务器</b>:东京的人连东京机房,延迟更低</li></ul></div></div>
 </main>
 <script>
+if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r||0,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();};}
 const cv=document.getElementById('cv'),g=cv.getContext('2d'),W=960,H=500,$=id=>document.getElementById(id);
 const INK='#1f2937',RED='#c81e2d',GRASS='#c9e8a8',SKY='#bfe3fa',PINK='#f9a8c0',SUN='#ffe08a';
 function fit(){const r=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth;cv.width=w*r;cv.height=w*H/W*r;}
@@ -168,12 +169,12 @@ $('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);$('redo').onclic
 $('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'⏸ 暂停':'▶ 播放';if(playing&&cur===STEPS().length-1&&stepT>STEPS()[cur].dur)go(0);};
 $('lat').oninput=()=>$('latv').textContent=$('lat').value+' ms';
 cv.onclick=e=>{if(mode===1&&cur===0){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(Math.hypot(x-N1.dev[0],y-N1.dev[1])<90)go(1);}};
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;now+=dt;stepT+=dt*1000;
+function loop(t){requestAnimationFrame(loop);try{const dt=Math.min(.05,(t-last)/1000||0);last=t;now+=dt;stepT+=dt*1000;
  if(mode===2){sim+=dt*SLOW;sendTick();}
  stepPk(dt);
  if(playing&&stepT>STEPS()[cur].dur){if(cur<STEPS().length-1)go(cur+1);else{playing=false;$('play').textContent='▶ 播放';}}
- const r=Math.min(2,window.devicePixelRatio||1),k=cv.width/W;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,W,H);
- if(mode===1)draw1();else draw2();
- requestAnimationFrame(loop);}
-fit();setMode(1);requestAnimationFrame(loop);
+ if(!cv.width||cv.width<10)fit();
+ const k=cv.width/W;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,W,H);
+ if(mode===1)draw1();else draw2();}catch(e){if(!window._e){window._e=1;console.error(e);const d=document.createElement('div');d.style.cssText='background:#fee2e2;padding:8px;margin:8px;border-radius:8px';d.textContent='动画出错了:'+e.message+'(请换 Chrome / Edge / Safari 新版本再试)';document.querySelector('main').prepend(d);}}}
+fit();setMode(1);playing=true;$('play').textContent='⏸ 暂停';requestAnimationFrame(loop);
 </script></body></html>
