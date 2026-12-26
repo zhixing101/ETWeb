@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>蒋老师的编程课</title>
+<script src="../coding-term2/theme.js"></script><link rel="stylesheet" href="../coding-term2/base.css"><link rel="stylesheet" href="../coding-term2/course.css">
+</head><body>
+<header class="top"><a class="nb" href="../course.html#id=K1" id="back"></a><b id="ttl" style="font-size:17px"></b>
+<span style="display:inline-flex;gap:6px;align-items:center"><span class="langs"><button data-l="zh">中</button><button data-l="ja">日</button><button data-l="en">EN</button></span><span data-theme-slot></span></span></header>
+<main>
+<div id="stage"><div id="slide"><div class="sec" id="sec"></div><h2 id="st"></h2><ul id="sb"></ul></div><img id="im" alt=""></div>
+<div id="sub"></div>
+<div class="bar"><button id="prev">⏮</button><button id="play"></button><button id="next">⏭</button>
+ <label><span id="lv"></span> <select id="voice"></select></label>
+ <label><span id="lr"></span> <input id="rate" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
+ <label><input id="bgm" type="checkbox"> <span id="lb"></span></label>
+ <label><input id="subon" type="checkbox" checked> <span id="ls"></span></label>
+ <label id="limg" hidden><input id="imgon" type="checkbox"> <span id="lim"></span></label></div>
+<div id="prog"><i></i></div><div id="msg" class="mut"></div><div id="thumbs"></div>
+</main>
+<script src="data.js"></script><script src="../coding-term2/player.js"></script>
+</body></html>

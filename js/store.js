@@ -102,6 +102,11 @@
         if (!Store.get('routes', 'R101')) CSV.toObjects(seed.routes || '', SCHEMA.routes).forEach(function (r) { if (r.id === 'R101') Store.insert('routes', r); });
         localStorage.setItem('edu.seedver', '2');
       }
+      if (mode !== 'paused' && localStorage.getItem('edu.seedver3') !== '1') {   // 网络课(K1)补上三次课的介绍,只做一次
+        var k1 = CSV.toObjects(seed.courses || '', SCHEMA.courses).filter(function (r) { return r.id === 'K1'; })[0];
+        if (k1 && Store.get('courses', 'K1')) Store.update('courses', 'K1', { summary: k1.summary, outline: k1.outline });
+        localStorage.setItem('edu.seedver3', '1');
+      }
       emit();
     },
 

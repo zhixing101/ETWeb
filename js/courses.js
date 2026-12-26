@@ -81,7 +81,7 @@
 
   // ---------- 详情页(course.html)与报名 ----------
   /** 有整套课件的课程:目录里要有 data.js(COURSES)和 lesson.html */
-  var LESSONS = { K2: 'coding-term2/' };
+  var LESSONS = { K2: { dir: 'coding-term2/', h: '九次课', go: '看九次课', sub: '点开就能看课件,有字幕和语音讲解' }, K1: { dir: 'coding-term3/', h: '三次课(3-4 ~ 3-6)', go: '看三次课', sub: '过去 · 现在 · 未来,中日英三语讲解' } };
   function detail(box) {
     var id = (location.hash.match(/id=(\w+)/) || [])[1], c = Store.get('courses', id);
     window.addEventListener('hashchange', function () { var n = (location.hash.match(/^#id=(\w+)/) || [])[1]; if (n && n !== id) location.reload(); });
@@ -89,15 +89,15 @@
     document.title = c.title + ' · 行知研学';
     function row(k, v) { return v ? '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>' : ''; }
     function draw() {
-      var ph = phase(c), lines = String(c.outline || '').split('\n').filter(Boolean), link = safeLink(c.link), n = enrolled(c), loc = localWhen(c), dir = LESSONS[c.id];
+      var ph = phase(c), lines = String(c.outline || '').split('\n').filter(Boolean), link = safeLink(c.link), n = enrolled(c), loc = localWhen(c), dir = LESSONS[c.id] && LESSONS[c.id].dir, lcfg = LESSONS[c.id];
       box.innerHTML = '<p><a href="courses.html">← 研学课程</a></p><div class="course-top">' + pic(c) + '<div><h1>' + esc(c.title) + '</h1><p class="lead">' + UI.nl2br(c.summary) + '</p>' +
-        (c.is_sample === 'yes' ? '<p class="note-line">这是示例课程,还没有正式安排。</p>' : '') + (link ? '<a class="btn btn-accent" href="' + link + '">' + esc(c.link_text || '打开') + '</a>' : '') + (dir ? '<button class="btn btn-accent" id="c-go">看九次课</button>' : '') + '</div></div>' +
+        (c.is_sample === 'yes' ? '<p class="note-line">这是示例课程,还没有正式安排。</p>' : '') + (link ? '<a class="btn btn-accent" href="' + link + '">' + esc(c.link_text || '打开') + '</a>' : '') + (dir ? '<button class="btn btn-accent" id="c-go">' + esc(lcfg.go) + '</button>' : '') + '</div></div>' +
         '<dl class="facts">' + row('时间', esc(when(c)) + (loc ? '<br><span class="small mut">' + esc(loc) + '</span>' : '')) + row('方式', modeName(c)) + row('地点', esc(c.place)) + row('类别', esc(catName(c))) + row('老师', esc(c.teacher)) +
         row('适合年龄', esc(c.age_range)) + row('费用', c.price === '' ? '' : Number(c.price) ? UI.money(c.price) : '免费') + row('名额', Number(c.quota) ? n + ' / ' + esc(c.quota) : '') + '</dl>' +
         (dir ? '<section id="lessons"></section>' : lines.length ? '<section><h2>课程内容</h2><ol class="itin">' + lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ol></section>' : '') +
-        (link && ph === 'anytime' || dir ? '' : '<section><h2>报名</h2><div class="side-box" id="c-enroll"></div></section>');
+        (link && ph === 'anytime' || dir && ph === 'ended' ? '' : '<section><h2>报名</h2><div class="side-box" id="c-enroll"></div></section>');
       var eb = box.querySelector('#c-enroll'); if (eb) enroll(ph, eb);
-      if (dir) { lessons(box.querySelector('#lessons'), dir); box.querySelector('#c-go').onclick = function () { box.querySelector('#lessons').scrollIntoView({ behavior: 'smooth' }); }; }
+      if (dir) { lessons(box.querySelector('#lessons'), dir, lcfg); box.querySelector('#c-go').onclick = function () { box.querySelector('#lessons').scrollIntoView({ behavior: 'smooth' }); }; }
     }
     function enroll(ph, box) {
       var note = { ended: '这门课已经结束。', planned: '筹备中,开放报名后会在这里更新。', live: '正在上课,报名已截止。', full: '名额已满。' }[ph];
@@ -131,14 +131,14 @@
     UI.copy(t, '已复制,可以粘贴发给老师');
   }
   /** 整套课件的目录:每次课一张卡片,标题可切换中 / 日 / 英(课件页沿用同一个语言) */
-  function lessons(box, dir) {
+  function lessons(box, dir, cfg) {
     var L = ['zh', 'ja', 'en'], lang = 'zh', NO = ['第 %d 次', '第%d回', 'Session %d'], PG = ['页', '枚', 'slides'];
     try { lang = localStorage.getItem('ts-lang') || 'zh'; } catch (e) { }
     if (L.indexOf(lang) < 0) lang = 'zh';
     function draw() {
       var k = L.indexOf(lang);
       try { localStorage.setItem('ts-lang', lang); } catch (e) { }
-      box.innerHTML = '<div class="sec-hd"><div><h2>九次课</h2><p>点开就能看课件,有字幕和语音讲解</p></div><div class="chips" role="group" aria-label="语言">' +
+      box.innerHTML = '<div class="sec-hd"><div><h2>' + esc(cfg.h) + '</h2><p>' + esc(cfg.sub) + '</p></div><div class="chips" role="group" aria-label="语言">' +
         [['zh', '中文'], ['ja', '日本語'], ['en', 'English']].map(function (o) { return '<button class="chip' + (o[0] === lang ? ' on' : '') + '" aria-pressed="' + (o[0] === lang) + '" lang="' + o[0] + '" data-l="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div>' +
         '<div class="lessons" lang="' + lang + '">' + window.COURSES_T2.map(function (x) {
           return '<a class="lesson" href="' + dir + 'lesson.html?n=' + x.n + '"><span class="no">' + NO[k].replace('%d', x.n) + '</span><h3>' + esc(x.t[k]) + '</h3><p>' + esc(x.sub[k]) + '</p><ul>' + (x.share[lang] || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul><small>' + x.slides.length + ' ' + PG[k] + '</small></a>';
