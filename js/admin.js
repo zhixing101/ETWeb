@@ -1,6 +1,6 @@
 /**
  * js/admin.js — 管理端
- *  数据概览 · 用户管理 · 线路管理 · 定价管理 · 报名管理 · 定制需求 · 评论管理 · 感想管理 · 推荐资源 · 互动记录 · 数据与设置
+ *  数据概览 · 用户管理 · 线路管理 · 定价管理 · 报名管理 · 研学成本(trip-cost.js) · 定制需求 · 评论管理 · 感想管理 · 推荐资源 · 互动记录 · 数据与设置
  */
 (async function () {
   await Store.init();
@@ -10,7 +10,7 @@
   var esc = UI.esc, main = document.getElementById('main');
 
   var TABS = [
-    ['运营', [['dash', '📊', '数据概览'], ['users', '👥', '用户管理'], ['routes', '🗺', '线路管理'], ['pricing', '💴', '定价管理'], ['enrolls', '🧳', '报名管理'], ['courses', '📚', '课程管理'], ['cenrolls', '📝', '课程报名'], ['customs', '🧭', '定制需求']]],
+    ['运营', [['dash', '📊', '数据概览'], ['users', '👥', '用户管理'], ['routes', '🗺', '线路管理'], ['pricing', '💴', '定价管理'], ['enrolls', '🧳', '报名管理'], ['trips', '🧾', '研学成本'], ['courses', '📚', '课程管理'], ['cenrolls', '📝', '课程报名'], ['customs', '🧭', '定制需求']]],
     ['内容', [['reviews', '💬', '评论管理'], ['journals', '✍️', '感想管理'], ['recs', '🎁', '推荐资源']]],
     ['系统', [['logs', '📜', '互动记录'], ['data', '💾', '数据与设置']]]
   ];
@@ -382,7 +382,7 @@
   }
 
   // ================= 渲染与事件 =================
-  var VIEWS = { dash: dash, users: users, routes: routes, pricing: pricing, enrolls: enrolls, courses: courses, cenrolls: cenrolls, customs: customs, reviews: reviews, journals: journals, recs: recs, logs: logs, data: data };
+  var VIEWS = { dash: dash, users: users, routes: routes, pricing: pricing, enrolls: enrolls, courses: courses, cenrolls: cenrolls, trips: function () { return TripCost.view(); }, customs: customs, reviews: reviews, journals: journals, recs: recs, logs: logs, data: data };
   function tab() { var t = location.hash.slice(1); return VIEWS[t] ? t : 'dash'; }
   function render() {
     var t = tab(), y = window.scrollY, active = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
@@ -438,7 +438,9 @@
         case 'del-route': {
           var n = count('enrollments', function (e) { return e.route_id === id && e.status !== 'cancelled'; });
           if (n) throw new Error('该线路还有 ' + n + ' 条有效报名,请先下架或处理报名');
-          if (!confirm('确定删除这条线路?')) break;
+          var inside = count('trip_families', function (x) { return x.route_id === id; }) + count('trip_items', function (x) { return x.route_id === id; });
+          if (!confirm('确定删除这条线路?' + (inside ? '\n\n「研学成本」里为它录入的家庭、安排和费用也会一起删除。' : ''))) break;
+          ['trip_families', 'trip_members', 'trip_items'].forEach(function (t) { Store.removeWhere(t, function (x) { return x.route_id === id; }); });
           Store.remove('routes', id); UI.toast('已删除'); render(); break;
         }
         case 'edit-course': courseForm(Store.get('courses', id)); break;
@@ -482,6 +484,7 @@
     } catch (x) { if (x && x.name !== 'AbortError') UI.toast(x.message || String(x), 'bad'); }
   });
 
+  TripCost.init(main, render);
   window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
   render();
 })();

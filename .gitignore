@@ -1,0 +1,5 @@
+# 研学成本的内部资料(家庭姓名、年龄、联系人、费用):仓库是公开的,不要提交
+trip_families*.csv
+trip_members*.csv
+trip_items*.csv
+研学成本*.docx
