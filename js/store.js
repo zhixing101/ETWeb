@@ -22,13 +22,18 @@
     logs: ['id', 'user_id', 'action', 'target', 'detail', 'created_at'],
     greetings: ['id', 'user_id', 'month_no', 'period_start', 'period_end', 'blessing', 'stats_json', 'story_json', 'recs_json', 'is_read', 'created_at'],
     recommendations: ['id', 'type', 'title', 'creator', 'tags', 'description'],
+    // 以下三张表是内部资料(姓名、年龄、联系人、成本),只留在管理员自己的浏览器或文件夹里,不要放进 data/ 或 seed.js
+    trip_families: ['id', 'route_id', 'name', 'contact', 'phone', 'note', 'created_at'],
+    trip_members: ['id', 'route_id', 'family_id', 'kind', 'name', 'age', 'note', 'created_at'],   // kind: adult | child | leader(领队不属于任何家庭)
+    trip_items: ['id', 'route_id', 'category', 'day', 'day_end', 'time_start', 'time_end', 'title', 'vendor', 'flight_no', 'from_place', 'to_place', 'address', 'meal', 'status', 'contact', 'contact_phone',
+      'currency', 'calc', 'price_adult', 'price_child', 'with_leader', 'unit_price', 'qty', 'amount', 'split', 'families', 'weights', 'is_public', 'public_note', 'note', 'created_at'],
     settings: ['key', 'value', 'note']
   };
   var TABLE_NAMES = {
     users: '用户', routes: '旅行线路', enrollments: '报名', courses: '研学课程', course_enrollments: '课程报名', custom_requests: '定制需求', reviews: '评论',
-    journals: '旅行感想', likes: '点赞', logs: '互动记录', greetings: '月度祝福', recommendations: '推荐资源', settings: '系统设置'
+    journals: '旅行感想', likes: '点赞', logs: '互动记录', greetings: '月度祝福', recommendations: '推荐资源', trip_families: '研学家庭(内部)', trip_members: '研学成员(内部)', trip_items: '研学安排与成本(内部)', settings: '系统设置'
   };
-  var PREFIX = { users: 'U', routes: 'R', enrollments: 'E', courses: 'K', course_enrollments: 'S', custom_requests: 'C', reviews: 'V', journals: 'J', likes: 'L', logs: 'G', greetings: 'M', recommendations: 'B' };
+  var PREFIX = { users: 'U', routes: 'R', enrollments: 'E', courses: 'K', course_enrollments: 'S', custom_requests: 'C', reviews: 'V', journals: 'J', likes: 'L', logs: 'G', greetings: 'M', recommendations: 'B', trip_families: 'F', trip_members: 'P', trip_items: 'I' };
   var LS = 'edu.csv.';
   var db = {}, dir = null, mode = 'local', writing = {};
 
@@ -107,7 +112,27 @@
         if (k1 && Store.get('courses', 'K1')) Store.update('courses', 'K1', { summary: k1.summary, outline: k1.outline, link: k1.link, link_text: k1.link_text });
         localStorage.setItem('edu.seedver4', '1');
       }
+      if (mode !== 'paused') Store.applyConfirmed();
       emit();
+    },
+
+    // ---------- 已确认的行程(js/trip-confirmed.js) ----------
+    /** 网站上的确认版带着出发日期、价格和名额:每个版本在每个浏览器里只写入一次 */
+    applyConfirmed: function () {
+      var pub = window.TRIP_CONFIRMED || {};
+      Object.keys(pub).forEach(function (id) {
+        var key = 'trip_applied_' + id;
+        if (pub[id].published_at <= Store.setting(key, '')) return;
+        Store.update('routes', id, pub[id].route || {});
+        Store.setSetting(key, pub[id].published_at, '已写入的行程确认版');
+      });
+    },
+    /** 这条线路当前显示的确认版:网站文件和本机刚确认的版本,取较新的;local = 只有本机能看到 */
+    confirmedTrip: function (id) {
+      var site = (window.TRIP_CONFIRMED || {})[id] || null, mine = null;
+      try { mine = JSON.parse(Store.setting('trip_live_' + id, '') || 'null'); } catch (e) { console.warn(e); }
+      var local = !!mine && (!site || mine.published_at > site.published_at);
+      return { data: local ? mine : site, local: local };
     },
 
     // ---------- 增删改查 ----------

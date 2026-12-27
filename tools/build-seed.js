@@ -7,7 +7,8 @@
 const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'data');
 const out = {};
-fs.readdirSync(dir).filter(f => f.endsWith('.csv')).sort().forEach(f => {
+const PRIVATE = ['trip_families.csv', 'trip_members.csv', 'trip_items.csv'];   // 家庭、联系人、成本:绝不打包进公开的网站
+fs.readdirSync(dir).filter(f => f.endsWith('.csv') && !PRIVATE.includes(f)).sort().forEach(f => {
   out[f.replace(/\.csv$/, '')] = fs.readFileSync(path.join(dir, f), 'utf8').replace(/^﻿/, '');
 });
 const js = '/* 自动生成:node tools/build-seed.js(来源 data/*.csv)。请勿手动修改。 */\nwindow.SEED = ' + JSON.stringify(out, null, 1) + ';\n';
