@@ -1,6 +1,7 @@
 /**
  * js/trip-cost.js — 后台「研学成本」:家庭与领队、分类安排与费用、三餐、按家庭分拆、导出 Word、确认后更新前端
  *  数据在 trip_families / trip_members / trip_items 三张表,都是内部资料,只存在管理员的浏览器(或已连接的文件夹)里。
+ *  「行程总表」来自 trip-plan.js;按它更新清单时只新增和补空白,不改动已经填好的内容,家庭和成员完全不碰。
  *  前端只会拿到 snapshot() 挑出来的字段:已预约 + 勾选公开的安排;姓名、年龄、联系人、内部备注和费用不在里面。
  *  金额一律先算成人民币的"分"再分拆,各家相加一定等于总数。
  */
@@ -22,7 +23,7 @@
   var MEALS = [['breakfast', '早餐'], ['lunch', '午餐'], ['dinner', '晚餐']];
   var CALC = [['total', '一个总价'], ['each', '按人数(大人价 / 小孩价)'], ['qty', '单价 × 数量']];
   var SPLIT = [['person', '按人头平分'], ['family', '按家庭平分'], ['adult', '只按大人人数'], ['child', '只按小孩人数'], ['weight', '按各家份数(如房间数)']];
-  var SUBS = [['sum', '费用汇总与分拆'], ['people', '家庭与领队'], ['items', '分类安排与费用'], ['meals', '每日三餐'], ['publish', '确认与发布']];
+  var SUBS = [['sum', '费用汇总与分拆'], ['plan', '行程总表'], ['people', '家庭与领队'], ['items', '分类安排与费用'], ['meals', '每日三餐'], ['publish', '确认与发布']];
 
   function cat(k) { return CATS.find(function (c) { return c.k === k; }); }
   function nameOf(pairs, k) { return (pairs.find(function (p) { return p[0] === k; }) || ['', k])[1]; }
@@ -128,10 +129,11 @@
     var rs = Store.all('routes');
     if (!rs.length) return UI.empty('还没有线路,请先在「线路管理」里新建');
     if (!route()) st.rid = (Store.get('routes', localStorage.getItem('edu.tc.route')) || Store.get('routes', 'R101') || rs[0]).id;
-    var head = '<div class="tc-top"><select id="tc-route" aria-label="选择线路">' + UI.options(rs.map(function (r) { return [r.id, r.title]; }), st.rid) + '</select>' + btn('docx', '⬇ 导出 Word', 'btn-sm') +
-      '<p class="small mut">家庭、联系人和费用只保存在这台电脑的浏览器里,换电脑或清缓存会丢。请定期到「<a href="#data">数据与设置</a>」导出 CSV,或连接一个文件夹。</p></div>' +
-      '<nav class="chips tc-nav" aria-label="研学成本">' + SUBS.map(function (s) { return '<button class="chip' + (s[0] === st.sub ? ' on' : '') + '" data-tc="sub" data-k="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</nav>';
-    return head + { sum: sumView, people: peopleView, items: itemsView, meals: mealsView, publish: publishView }[st.sub]();
+    if (st.sub === 'plan' && !plan()) st.sub = 'sum';
+    var head = '<div class="tc-top"><select id="tc-route" aria-label="选择线路">' + UI.options(rs.map(function (r) { return [r.id, r.title]; }), st.rid) + '</select>' + btn('docx', '⬇ 导出 Word', 'btn-sm') + btn('backup', '⬇ 备份资料') + btn('restore', '⬆ 从备份恢复') +
+      '<p class="small mut">家庭、联系人和费用只保存在这个浏览器里,换电脑、换浏览器或清缓存会丢。改完请点「备份资料」,把文件存到自己的电脑,需要时用「从备份恢复」读回来。备份含个人信息,不要上传到网站仓库。</p></div>' +
+      '<nav class="chips tc-nav" aria-label="研学成本">' + SUBS.filter(function (s) { return s[0] !== 'plan' || plan(); }).map(function (s) { return '<button class="chip' + (s[0] === st.sub ? ' on' : '') + '" data-tc="sub" data-k="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</nav>';
+    return head + { sum: sumView, plan: planView, people: peopleView, items: itemsView, meals: mealsView, publish: publishView }[st.sub]();
   }
 
   function sumView() {
@@ -139,9 +141,10 @@
     if (S.norate) warn.push(S.norate + ' 条日元费用还没有算进来,请先填汇率。');
     if (S.unpriced) warn.push(S.unpriced + ' 条安排还没有填费用。');
     if (S.left) warn.push('有 ' + yuan(S.left) + ' 没分到任何家庭,请检查这些条目的家庭、人数或份数。');
+    var D = plan() && S.items.length ? planDiff() : null, todo = D ? D.add.length + D.fill.length + D.drop.length : 0;
     var kpi = [['家庭', P.fams.length + ' 家', '大人 ' + P.fams.reduce(function (s, x) { return s + x.a; }, 0) + ' · 小孩 ' + P.fams.reduce(function (s, x) { return s + x.c; }, 0) + ' · 领队 ' + P.leaders.length],
       ['总成本', yuan(S.total), '已折合人民币'], ['每人平均', P.n ? yuan(Math.round(S.total / P.n)) : '—', '不含领队的人数'], ['还没预约', S.todo + ' 条', '共 ' + S.items.length + ' 条安排']];
-    return '<div class="kpis">' + kpi.map(function (k) { return '<div class="kpi"><span>' + k[0] + '</span><b>' + k[1] + '</b><small>' + k[2] + '</small></div>'; }).join('') + '</div>' +
+    return (todo ? '<div class="note-line tc-warn">细化行程里有 ' + todo + ' 处还没有更新到费用清单。' + btn('plan-diff', '看看要改什么', 'btn-sm') + '</div>' : '') + '<div class="kpis">' + kpi.map(function (k) { return '<div class="kpi"><span>' + k[0] + '</span><b>' + k[1] + '</b><small>' + k[2] + '</small></div>'; }).join('') + '</div>' +
       (warn.length ? '<div class="note-line tc-warn">' + warn.map(esc).join('<br>') + '</div>' : '') +
       panel('分类费用', '', '<form id="tc-rate" class="tc-rate"><label>100 日元 = <input name="rate" type="number" min="0" step="any" value="' + (rate() || '') + '" placeholder="填汇率"> 元人民币</label><button class="btn btn-sm">保存汇率</button></form>',
         used.length ? table(['类别', '已落实 / 条目', '#人民币', '#日元', '#折合人民币'], used.map(function (c) {
@@ -156,6 +159,7 @@
   }
   function startBox() {
     var T = (window.TRIPS || {})[st.rid];
+    if (plan()) return '<div class="empty">还没有录入任何安排。<br>可以先按细化行程生成一份清单(机票、用车、酒店、参观、门票、三餐),再逐条补上公司和费用。<br><br>' + btn('plan-diff', '按细化行程生成清单', 'btn-sm') + ' ' + btn('sub', '自己逐条录入', 'btn-ghost btn-sm', { k: 'items' }) + '</div>';
     return '<div class="empty">还没有录入任何安排。' + (T ? '<br>可以先按网站上的行程草稿生成一份清单(机票、接送、酒店、参观、三餐),再逐条补上公司、时间和费用。<br><br>' + btn('draft', '按行程草稿生成清单', 'btn-sm') + ' ' : '<br><br>') + btn('sub', '自己逐条录入', 'btn-ghost btn-sm', { k: 'items' }) + '</div>';
   }
 
@@ -331,6 +335,148 @@
     });
   }
 
+  // ================= 细化行程 → 费用清单 =================
+  function plan() { return (window.TRIP_PLAN || {})[st.rid] || null; }
+  var MONEY = ['currency', 'calc', 'price_adult', 'price_child', 'with_leader'];
+  function hasPrice(it) { return ['price_adult', 'price_child', 'unit_price', 'amount'].some(function (k) { return it[k] !== ''; }); }
+  /** 对照细化行程和现有清单:add 要新增,fill 要补的空白,drop 可以去掉的草稿餐,keep 行程里不含但已经填过的餐,same 不用动 */
+  function planDiff() {
+    var items = mine('trip_items').sort(byTime), used = {}, D = { add: [], fill: [], drop: [], keep: [], same: [] };
+    function pick(p, fn) { var x = items.find(function (i) { return !used[i.id] && fn(i); }); if (x) used[x.id] = p.key; return x; }
+    var found = plan().items.map(function (p) { return pick(p, function (i) { return i.plan_key === p.key; }); });   // 先认已经对上号的,再认旧条目
+    plan().items.forEach(function (p, n) {
+      var it = found[n] || pick(p, function (i) {
+        if (i.plan_key || i.category !== p.category) return false;
+        if (p.category === 'hotel') return true;
+        return i.day === String(p.day) && (p.category !== 'meal' || i.meal === p.meal) && (!p.match || p.match.test(i.title));
+      });
+      if (!it) { D.add.push({ p: p }); return; }
+      var patch = {}, priced = hasPrice(it);
+      ['day', 'day_end', 'time_start', 'time_end', 'title', 'from_place', 'to_place', 'note'].forEach(function (k) { if (p[k] && it[k] === '' && !(k === 'note' && it.plan_key)) patch[k] = String(p[k]); });
+      if (it.time_start || it.time_end) { delete patch.time_start; delete patch.time_end; }   // 时间已经填过就整段不动
+      if (it.day_end) delete patch.day_end;
+      if (p.price_adult !== undefined && !priced) MONEY.forEach(function (k) { patch[k] = String(p[k]); });
+      D[Object.keys(patch).length ? 'fill' : 'same'].push({ p: p, it: it, patch: patch });
+    });
+    var names = Object.keys(((window.TRIPS || {})[st.rid] || {}).places || {}).map(function (k) { return TRIPS[st.rid].places[k].n; });
+    items.forEach(function (i) {
+      if (i.category !== 'meal' || used[i.id] || !i.day) return;
+      if (plan().items.some(function (p) { return p.category === 'meal' && String(p.day) === i.day && p.meal === i.meal; })) return;   // 同一餐分两处吃,留着
+      var untouched = !hasPrice(i) && i.status === 'todo' && names.indexOf(i.title) >= 0 && !['contact', 'contact_phone', 'time_start', 'public_note', 'note', 'families'].some(function (k) { return i[k]; });
+      D[untouched ? 'drop' : 'keep'].push({ it: i });
+    });
+    return D;
+  }
+  var LABEL = { day: '日期', day_end: '结束日期', time_start: '开始时间', time_end: '结束时间', title: '名称', from_place: '出发地', to_place: '目的地', note: '内部备注' };
+  function labelOf(x) { var c = cat(x.category); return dayName(x.day) + ' · ' + c.icon + ' ' + c.name + (x.meal ? ' · ' + nameOf(MEALS, x.meal) : '') + ' · ' + (x.category === 'flight' ? x.vendor || x.flight_no ? titleOf(x) : x.note || '航班' : x.title); }
+  function priceText(p) { return p.price_adult === undefined ? '' : p.price_adult ? '每人 ' + orig(p.price_adult, p.currency) : '不另收费'; }
+  function planForm() {
+    var D = planDiff(), P = people(), n = D.add.length + D.fill.length + D.drop.length;
+    function group(title, sub, k, text) {
+      return D[k].length ? '<fieldset class="tc-money"><legend>' + title + ' ' + D[k].length + ' 条</legend><p class="small mut">' + sub + '</p>' + D[k].map(function (x, i) { return '<label class="tc-pick">' + (text ? '<input type="checkbox" data-g="' + k + '" data-i="' + i + '" checked> ' : '') + '<span>' + esc(labelOf(x.it ? Object.assign({}, x.it, x.it.title ? {} : { title: x.p && x.p.title }) : Object.assign({ vendor: '', flight_no: '' }, x.p))) + (text && text(x) ? ' <span class="mut small">' + esc(text(x)) + '</span>' : '') + '</span></label>'; }).join('') + '</fieldset>' : '';
+    }
+    var m = UI.modal('按细化行程更新费用清单', '<div class="note-line">家庭和成员不会改动:' + P.fams.length + ' 个家庭,大人 ' + P.fams.reduce(function (s, x) { return s + x.a; }, 0) + ',小孩 ' + P.fams.reduce(function (s, x) { return s + x.c; }, 0) + ',领队 ' + P.leaders.length + '。已经填过的价格、时间、名称和联系人也不会改。</div>' +
+      (n ? '' : '<p>清单已经和细化行程一致,不用更新。</p>') +
+      group('新增', '行程里有、清单里还没有的安排。不想要的可以取消勾选。', 'add', function (x) { return priceText(x.p) || '费用待填'; }) +
+      group('补上空白', '清单里已经有的安排,只补还空着的格子。', 'fill', function (x) { return Object.keys(x.patch).filter(function (k) { return LABEL[k]; }).map(function (k) { return LABEL[k]; }).concat(x.patch.price_adult === undefined ? [] : priceText(x.p)).join('、'); }) +
+      group('去掉', '新行程里这几餐自理,而清单里只有草稿带来的餐厅名,没有填过别的内容。', 'drop', function () { return ' '; }) +
+      group('保留,请你看一下', '新行程里这几餐自理,但你已经填过内容,所以没有动。不需要的话请自己删除。', 'keep') +
+      (n ? '<div class="form-actions"><button class="btn" data-ok>先备份,再更新</button></div>' : ''), { wide: true });
+    var ok = m.body.querySelector('[data-ok]');
+    if (ok) ok.onclick = function () {
+      var on = { add: [], fill: [], drop: [] };
+      m.body.querySelectorAll('[data-g]:checked').forEach(function (b) { on[b.dataset.g].push(D[b.dataset.g][b.dataset.i]); });
+      if (P.fams.length || P.leaders.length || mine('trip_items').length) backup();
+      on.drop.forEach(function (x) { Store.remove('trip_items', x.it.id); });
+      D.same.concat(on.fill).forEach(function (x) { Store.update('trip_items', x.it.id, Object.assign({ plan_key: x.p.key }, x.patch)); });
+      on.add.forEach(function (x) { var o = blank(x.p.category); for (var k in x.p) if (o[k] !== undefined) o[k] = String(x.p[k]); o.plan_key = x.p.key; Store.insert('trip_items', o); });
+      m.close(); UI.toast('已更新:新增 ' + on.add.length + ',补充 ' + on.fill.length + ',去掉 ' + on.drop.length); rerender();
+    };
+  }
+  /** 行程总表的一天:文字来自 trip-plan.js,用车、餐食、住宿来自清单 */
+  function planDay(d, i) {
+    var n = i + 1, items = mine('trip_items').sort(byTime);
+    return { n: n, d: d, cars: items.filter(function (x) { return x.category === 'transfer' && x.day === String(n); }),
+      meals: MEALS.map(function (m) { return { name: m[0] === 'lunch' ? '中' : m[1][0], list: items.filter(function (x) { return x.category === 'meal' && x.day === String(n) && x.meal === m[0]; }) }; }),
+      stay: items.filter(function (x) { return x.category === 'hotel' && x.day && Number(x.day) <= n && (Number(x.day_end) || Number(x.day) + 1) > n; }) };
+  }
+  function mealText(x) {
+    if (x.calc !== 'each' || !hasPrice(x)) return x.title + (hasPrice(x) ? '' : '(未填费用)');
+    var a = Number(x.price_adult) || 0, c = Number(x.price_child) || 0;
+    return x.title + (a || c ? '(' + (a === c ? orig(a, x.currency) : '大人 ' + orig(a, x.currency) + ' / 小孩 ' + orig(c, x.currency)) + ')' : '');
+  }
+  function planView() {
+    var D = planDiff(), n = D.add.length + D.fill.length + D.drop.length, P = people(), open = function (x, t) { return '<button class="linkish tc-open" data-tc="item" data-id="' + x.id + '">' + esc(t) + '</button>'; };
+    return panel('行程总表', '用车、餐食和住宿直接读取费用清单,点一下就能改', n ? btn('plan-diff', '更新费用清单(' + n + ' 处)', 'btn-sm') : '<span class="tag tag-ok">费用清单已和行程一致</span>',
+      table(['日期', '主题', '时间与行程安排', '备用 / 弹性安排', '用车', '餐食', '住宿及说明'], plan().days.map(planDay).map(function (x) {
+        return '<tr><td class="nowrap"><b>' + dayName(x.n).replace(' 天 ', ' 天</b><br><b>') + '</b></td><td>' + esc(x.d.theme) + '</td><td>' + x.d.lines.map(esc).join('<br>') + '</td><td>' + esc(x.d.backup) + x.d.check.map(function (c) { return '<p class="tc-check"><b>待确认</b> ' + esc(c) + '</p>'; }).join('') + '</td><td>' +
+          (x.cars.map(function (c) { return open(c, c.title) + (hasPrice(c) ? '' : '<br><span class="small mut">费用未填</span>'); }).join('<br>') || '—') + '</td><td>' +
+          x.meals.map(function (m) { return '<div>' + m.name + ':' + (m.list.map(function (i) { return open(i, '✓ ' + mealText(i)); }).join('、') || '×') + '</div>'; }).join('') + '</td><td>' + (x.stay.map(function (h) { return open(h, h.title); }).join('<br>') || esc(x.d.stay || '—')) + '</td></tr>';
+      }), 'tc-plan') + '<p class="small mut" style="margin:12px 0 0">✓ 含在费用里,× 自理。团餐按 ' + (P.n + P.leaders.length) + ' 人(含领队)计算。</p>');
+  }
+
+  // ================= 备份与恢复 =================
+  var TABLES = { families: 'trip_families', members: 'trip_members', items: 'trip_items' };
+  function backup() {
+    var o = { kind: 'etweb-trip-cost', version: 1, saved_at: Store.ts(new Date()), route: { id: st.rid, title: route().title }, rate: Store.setting('trip_rate_' + st.rid, '') };
+    for (var k in TABLES) o[k] = mine(TABLES[k]);
+    save(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' }), '研学资料备份-' + route().title.replace(/[\\/:*?"<>|\s]+/g, '') + '-' + o.saved_at.replace(/[: ]/g, '-') + '.json');
+  }
+  function count(o) {
+    var by = function (k) { return o.members.filter(function (m) { return m.kind === k; }).length; };
+    return o.families.length + ' 个家庭,大人 ' + by('adult') + ',小孩 ' + by('child') + ',领队 ' + by('leader') + ',安排 ' + o.items.length + ' 条';
+  }
+  /** 备份文件(.json),或以前从「数据与设置」导出的三个 CSV → 同一种结构 */
+  async function readBackup(files) {
+    var o = null, csv = {};
+    for (var i = 0; i < files.length; i++) {
+      var text = await files[i].text(), t = files[i].name.replace(/\.csv$/i, '').replace(/\s*\(\d+\)$/, '');
+      if (/\.json$/i.test(files[i].name)) {
+        try { o = JSON.parse(text.replace(/^\ufeff/, '')); } catch (e) { throw new Error('这个文件读不出来,可能没有下载完整'); }
+        if (!o || o.kind !== 'etweb-trip-cost' || !Object.keys(TABLES).every(function (k) { return Array.isArray(o[k]); })) throw new Error('这不是研学资料的备份文件');
+      } else if (Store.SCHEMA[t]) csv[t] = CSV.toObjects(text, Store.SCHEMA[t]);
+    }
+    if (!o) {
+      var miss = Object.keys(TABLES).map(function (k) { return TABLES[k]; }).filter(function (t) { return !csv[t]; });
+      if (miss.length) throw new Error('还缺 ' + miss.map(function (t) { return t + '.csv'; }).join('、') + ',请把三个文件一起选中');
+      var ids = csv.trip_families.concat(csv.trip_members, csv.trip_items).map(function (r) { return r.route_id; }), rid = ids.indexOf(st.rid) >= 0 ? st.rid : ids[0];
+      var set = (csv.settings || []).find(function (s) { return s.key === 'trip_rate_' + rid; });
+      o = { route: { id: rid }, rate: set ? set.value : '' };
+      for (var k in TABLES) o[k] = csv[TABLES[k]].filter(function (r) { return r.route_id === rid; });
+    }
+    o.items = o.items.filter(function (x) { return x && cat(x.category); });
+    if (!o.families.length && !o.members.length && !o.items.length) throw new Error('文件里没有家庭,也没有安排');
+    return o;
+  }
+  /** 用备份替换这条线路的家庭、成员和安排。编号被别的线路占用时换新编号,并同步改掉引用 */
+  function restore(o) {
+    var rid = o.route && Store.get('routes', o.route.id) ? o.route.id : st.rid, map = {};
+    st.rid = rid; localStorage.setItem('edu.tc.route', rid);
+    var now = {}; for (var k in TABLES) now[k] = mine(TABLES[k]);
+    var has = now.families.length + now.members.length + now.items.length;
+    if (!confirm('恢复到「' + route().title + '」\n\n备份里:' + count(o) + (has ? '\n现在的:' + count(now) + '\n\n现在的内容会被备份替换。替换前会先自动下载一份现在的备份。' : '') + '\n\n继续?')) { rerender(); return; }
+    if (has) backup();
+    function put(t, r, more) {
+      var row = Object.assign({}, r, { route_id: rid }, more), ok = /^[A-Z]\d+$/.test(r.id) && !Store.get(t, r.id);
+      if (!ok) row.id = '';
+      return Store.insert(t, row).id;
+    }
+    for (k in TABLES) Store.removeWhere(TABLES[k], function (x) { return x.route_id === rid; });
+    o.families.forEach(function (f) { map[f.id] = put('trip_families', f); });
+    o.members.forEach(function (m) { put('trip_members', m, { family_id: map[m.family_id] || '' }); });
+    o.items.forEach(function (i) {
+      put('trip_items', i, { families: String(i.families || '').split('|').map(function (x) { return map[x] || (x === 'none' ? x : ''); }).filter(Boolean).join('|') || (i.families ? 'none' : ''),
+        weights: String(i.weights || '').split('|').map(function (x) { var kv = x.split(':'); return map[kv[0]] ? map[kv[0]] + ':' + kv[1] : ''; }).filter(Boolean).join('|') });
+    });
+    if (o.rate) Store.setSetting('trip_rate_' + rid, o.rate, '100 日元 = 多少人民币(研学成本)');
+    UI.toast('已恢复:' + count(o)); rerender();
+  }
+  function pickBackup() {
+    var f = document.createElement('input'); f.type = 'file'; f.multiple = true; f.accept = '.json,.csv';
+    f.onchange = function () { readBackup(f.files).then(restore).catch(function (e) { UI.toast(e.message, 'bad'); }); };
+    f.click();
+  }
+
   // ================= 导出 =================
   function save(blob, name) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -345,6 +491,12 @@
     B.push({ p: '出发 ' + r.start_date + ',' + r.days + ' 天。' + P.fams.length + ' 个家庭 ' + P.n + ' 人,领队 ' + P.leaders.length + ' 人。总成本 ' + yuan(S.total) + (P.n ? ',平均每人 ' + yuan(Math.round(S.total / P.n)) : '') + '。' });
     B.push({ p: '内部资料,含个人信息和成本。' + (rate() ? '汇率:100 日元 = ' + rate() + ' 元人民币。' : '') + '导出时间:' + Store.ts(new Date()).slice(0, 16), mut: true });
     if (S.unpriced || S.norate || S.left) B.push({ p: '注意:' + [S.unpriced ? S.unpriced + ' 条还没填费用' : '', S.norate ? S.norate + ' 条日元费用缺汇率,没有算进总数' : '', S.left ? yuan(S.left) + ' 还没分到家庭' : ''].filter(Boolean).join(';') + '。', mut: true });
+    if (plan()) {
+      h('行程总表');
+      B.push({ head: ['日期', '主题', '时间与行程安排', '备用 / 弹性安排', '用车', '餐食', '住宿及说明'], w: [1.3, 1.6, 5.2, 3.4, 1.5, 2.3, 1.7], rows: plan().days.map(planDay).map(function (x) {
+        return [dayName(x.n), x.d.theme, x.d.lines.join('\n'), [x.d.backup].concat(x.d.check.map(function (c) { return '待确认:' + c; })).join('\n'), x.cars.map(function (c) { return c.title; }).join('\n') || '—', x.meals.map(function (m) { return m.name + ':' + (m.list.map(function (i) { return '✓ ' + mealText(i); }).join('、') || '×'); }).join('\n'), x.stay.map(function (s) { return s.title; }).join('\n') || x.d.stay || '—'];
+      }) });
+    }
     h('家庭与领队');
     var who = function (x, k) { return x.members.filter(function (m) { return m.kind === k; }).map(function (m) { return (m.name || '未填姓名') + (m.age !== '' ? '(' + m.age + ' 岁)' : '') + (m.note ? ' ' + m.note : ''); }).join('\n'); };
     B.push({ head: ['家庭', '大人', '小孩', '联系人', '备注'], w: [2, 3, 3, 3, 3], rows: P.fams.map(function (x) { return [x.f.name, who(x, 'adult'), who(x, 'child'), [x.f.contact, x.f.phone].filter(Boolean).join('\n'), x.f.note]; })
@@ -394,6 +546,9 @@
       case 'copy-item': it = Object.assign({}, Store.get('trip_items', d.id), { id: '', created_at: '', status: 'todo' }); itemForm(it); break;
       case 'del-item': if (confirm('确定删除这条安排?')) { Store.remove('trip_items', d.id); rerender(); } break;
       case 'draft': if (!mine('trip_items').length) { fromDraft(); st.sub = 'items'; UI.toast('已生成清单,请逐条补充'); rerender(); } break;
+      case 'plan-diff': planForm(); break;
+      case 'backup': backup(); UI.toast('已下载备份,请存到自己的电脑里'); break;
+      case 'restore': pickBackup(); break;
       case 'docx': save(Docx.build(docBlocks()), '研学成本-' + route().title.replace(/[\\/:*?"<>|\s]+/g, '') + '-' + Store.ts(new Date()).slice(0, 10) + '.docx'); UI.toast('已导出 Word'); break;
       case 'publish':
         var s = snapshot();

@@ -26,7 +26,7 @@
     trip_families: ['id', 'route_id', 'name', 'contact', 'phone', 'note', 'created_at'],
     trip_members: ['id', 'route_id', 'family_id', 'kind', 'name', 'age', 'note', 'created_at'],   // kind: adult | child | leader(领队不属于任何家庭)
     trip_items: ['id', 'route_id', 'category', 'day', 'day_end', 'time_start', 'time_end', 'title', 'vendor', 'flight_no', 'from_place', 'to_place', 'address', 'meal', 'status', 'contact', 'contact_phone',
-      'currency', 'calc', 'price_adult', 'price_child', 'with_leader', 'unit_price', 'qty', 'amount', 'split', 'families', 'weights', 'is_public', 'public_note', 'note', 'created_at'],
+      'currency', 'calc', 'price_adult', 'price_child', 'with_leader', 'unit_price', 'qty', 'amount', 'split', 'families', 'weights', 'is_public', 'public_note', 'note', 'created_at', 'plan_key'],   // plan_key 对应 trip-plan.js 里的 key
     settings: ['key', 'value', 'note']
   };
   var TABLE_NAMES = {
