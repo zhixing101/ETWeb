@@ -8,7 +8,7 @@
  */
 window.TRIPS = {
   R101: {
-    cover: 'img/trips/tokyo.svg',
+    cover: 'img/trips/tokyo.svg', play: 1,   // play:有模拟行程(trip-play.html,数据在 play-data.js)
     facts: [['时间', '5 天 4 晚'], ['出发', '成都天府机场'], ['住宿', '品川一带,四晚不换酒店'], ['节奏', '慢,每天留休息时间']],
     places: {
       narita: { n: '成田国际机场', ja: '成田国際空港', a: '千葉県成田市古込1-1', p: [35.76491, 140.38641] },

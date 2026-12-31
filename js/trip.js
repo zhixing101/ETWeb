@@ -109,7 +109,7 @@
     return '<section class="trip-hero"><div class="wrap"><div class="trip-pic">' + (T ? '<img src="' + T.cover + '" alt="手绘:' + esc(r.title) + '" width="640" height="320">' : UI.cover(r, 'big')) + '</div><div>' +
       '<p class="trip-date">' + esc(range()) + '</p><h1>' + esc(r.title) + '</h1><p class="lead">' + esc(r.summary) + '</p>' + (fixed.length ? '<p class="trip-ok"><span class="tag tag-ok">' + fixed.length + ' 项安排已确认</span> <span class="small mut">更新于 ' + esc(UI.cnDate(Store.ts(new Date(live.data.published_at)))) + ',其余仍是计划</span></p>' : '') +
       '<dl class="facts">' + facts.concat([['适合', r.age_range || '不限'], ['费用', UI.priceHtml(r), 1]]).map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + (f[2] ? f[1] : esc(f[1])) + '</dd></div>'; }).join('') + '</dl>' +
-      '<div class="hero-cta"><a class="btn btn-accent" href="#join" data-go="join">报名</a><button class="btn btn-ghost" data-copy="all">复制全部行程</button><span id="like-box"></span></div>' +
+      '<div class="hero-cta"><a class="btn btn-accent" href="#join" data-go="join">报名</a>' + (draft && draft.play ? '<a class="btn" href="trip-play.html#id=' + r.id + '">▶ 看模拟行程</a>' : '') + '<button class="btn btn-ghost" data-copy="all">复制全部行程</button><span id="like-box"></span></div>' +
       (s.rating ? '<p class="small mut" style="margin:12px 0 0">' + UI.stars(s.rating) + ' ' + s.rating.toFixed(1) + ' · ' + s.reviews + ' 条评论</p>' : '') + '</div></div></section>';
   }
   function item(x) {

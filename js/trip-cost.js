@@ -131,7 +131,7 @@
     if (!route()) st.rid = (Store.get('routes', localStorage.getItem('edu.tc.route')) || Store.get('routes', 'R101') || rs[0]).id;
     if (st.sub === 'plan' && !plan()) st.sub = 'sum';
     var head = '<div class="tc-top"><select id="tc-route" aria-label="选择线路">' + UI.options(rs.map(function (r) { return [r.id, r.title]; }), st.rid) + '</select>' + btn('docx', '⬇ 导出 Word', 'btn-sm') + btn('backup', '⬇ 备份资料') + btn('restore', '⬆ 从备份恢复') +
-      '<p class="small mut">家庭、联系人和费用只保存在这个浏览器里,换电脑、换浏览器或清缓存会丢。改完请点「备份资料」,把文件存到自己的电脑,需要时用「从备份恢复」读回来。备份含个人信息,不要上传到网站仓库。</p></div>' +
+      '<p class="small mut">家庭、联系人和费用只保存在这个浏览器里,换电脑、换浏览器或清缓存会丢。改完请点「备份资料」,会得到一个以日期时间结尾的 zip,存到自己的电脑,需要时用「从备份恢复」读回来。备份含个人信息,不要上传到网站仓库。</p></div>' +
       '<nav class="chips tc-nav" aria-label="研学成本">' + SUBS.filter(function (s) { return s[0] !== 'plan' || plan(); }).map(function (s) { return '<button class="chip' + (s[0] === st.sub ? ' on' : '') + '" data-tc="sub" data-k="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</nav>';
     return head + { sum: sumView, plan: planView, people: peopleView, items: itemsView, meals: mealsView, publish: publishView }[st.sub]();
   }
@@ -407,7 +407,7 @@
   }
   function planView() {
     var D = planDiff(), n = D.add.length + D.fill.length + D.drop.length, P = people(), open = function (x, t) { return '<button class="linkish tc-open" data-tc="item" data-id="' + x.id + '">' + esc(t) + '</button>'; };
-    return panel('行程总表', '用车、餐食和住宿直接读取费用清单,点一下就能改', n ? btn('plan-diff', '更新费用清单(' + n + ' 处)', 'btn-sm') : '<span class="tag tag-ok">费用清单已和行程一致</span>',
+    return panel('行程总表', '用车、餐食和住宿直接读取费用清单,点一下就能改', (((window.TRIPS || {})[st.rid] || {}).play ? '<a class="btn btn-ghost btn-sm" target="_blank" href="trip-play.html#id=' + st.rid + '">▶ 模拟行程</a>' : '') + (n ? btn('plan-diff', '更新费用清单(' + n + ' 处)', 'btn-sm') : '<span class="tag tag-ok">费用清单已和行程一致</span>'),
       table(['日期', '主题', '时间与行程安排', '备用 / 弹性安排', '用车', '餐食', '住宿及说明'], plan().days.map(planDay).map(function (x) {
         return '<tr><td class="nowrap"><b>' + dayName(x.n).replace(' 天 ', ' 天</b><br><b>') + '</b></td><td>' + esc(x.d.theme) + '</td><td>' + x.d.lines.map(esc).join('<br>') + '</td><td>' + esc(x.d.backup) + x.d.check.map(function (c) { return '<p class="tc-check"><b>待确认</b> ' + esc(c) + '</p>'; }).join('') + '</td><td>' +
           (x.cars.map(function (c) { return open(c, c.title) + (hasPrice(c) ? '' : '<br><span class="small mut">费用未填</span>'); }).join('<br>') || '—') + '</td><td>' +
@@ -417,31 +417,33 @@
 
   // ================= 备份与恢复 =================
   var TABLES = { families: 'trip_families', members: 'trip_members', items: 'trip_items' };
-  function backup() {
-    var o = { kind: 'etweb-trip-cost', version: 1, saved_at: Store.ts(new Date()), route: { id: st.rid, title: route().title }, rate: Store.setting('trip_rate_' + st.rid, '') };
-    for (var k in TABLES) o[k] = mine(TABLES[k]);
-    save(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' }), '研学资料备份-' + route().title.replace(/[\\/:*?"<>|\s]+/g, '') + '-' + o.saved_at.replace(/[: ]/g, '-') + '.json');
+  function backup() {   // 三张表 + 汇率,打成一个 zip,文件名以当前日期和时分秒结尾
+    var files = {};
+    for (var k in TABLES) files[TABLES[k] + '.csv'] = '\ufeff' + Store.csvText(TABLES[k]);
+    files['trip_rate.csv'] = '\ufeff' + CSV.stringify(Store.all('routes').map(function (r) { return { route_id: r.id, rate: Store.setting('trip_rate_' + r.id, '') }; }).filter(function (r) { return r.rate; }), ['route_id', 'rate']);
+    save(Zip.build(files), '研学资料备份-' + Zip.stamp() + '.zip');
   }
   function count(o) {
     var by = function (k) { return o.members.filter(function (m) { return m.kind === k; }).length; };
     return o.families.length + ' 个家庭,大人 ' + by('adult') + ',小孩 ' + by('child') + ',领队 ' + by('leader') + ',安排 ' + o.items.length + ' 条';
   }
-  /** 备份文件(.json),或以前从「数据与设置」导出的三个 CSV → 同一种结构 */
+  /** 备份 zip、「数据与设置」导出的 zip 或 CSV、以前的 .json 备份 → 同一种结构 */
   async function readBackup(files) {
-    var o = null, csv = {};
-    for (var i = 0; i < files.length; i++) {
-      var text = await files[i].text(), t = files[i].name.replace(/\.csv$/i, '').replace(/\s*\(\d+\)$/, '');
-      if (/\.json$/i.test(files[i].name)) {
-        try { o = JSON.parse(text.replace(/^\ufeff/, '')); } catch (e) { throw new Error('这个文件读不出来,可能没有下载完整'); }
+    var o = null, csv = {}, rates = {};
+    (await Store.unpack(files)).forEach(function (f) {
+      var t = Store.tableOf(f.name);
+      if (/\.json$/i.test(f.name)) {
+        try { o = JSON.parse(f.text.replace(/^\ufeff/, '')); } catch (e) { throw new Error('这个文件读不出来,可能没有下载完整'); }
         if (!o || o.kind !== 'etweb-trip-cost' || !Object.keys(TABLES).every(function (k) { return Array.isArray(o[k]); })) throw new Error('这不是研学资料的备份文件');
-      } else if (Store.SCHEMA[t]) csv[t] = CSV.toObjects(text, Store.SCHEMA[t]);
-    }
+      } else if (/^trip_rate(\s*\(\d+\))?\.csv$/i.test(f.name)) CSV.toObjects(f.text).forEach(function (r) { rates[r.route_id] = r.rate; });
+      else if (t) csv[t] = CSV.toObjects(f.text, Store.SCHEMA[t]);
+    });
     if (!o) {
       var miss = Object.keys(TABLES).map(function (k) { return TABLES[k]; }).filter(function (t) { return !csv[t]; });
-      if (miss.length) throw new Error('还缺 ' + miss.map(function (t) { return t + '.csv'; }).join('、') + ',请把三个文件一起选中');
+      if (miss.length) throw new Error('还缺 ' + miss.map(function (t) { return t + '.csv'; }).join('、') + ',请选备份的 zip,或把三个 CSV 一起选中');
       var ids = csv.trip_families.concat(csv.trip_members, csv.trip_items).map(function (r) { return r.route_id; }), rid = ids.indexOf(st.rid) >= 0 ? st.rid : ids[0];
       var set = (csv.settings || []).find(function (s) { return s.key === 'trip_rate_' + rid; });
-      o = { route: { id: rid }, rate: set ? set.value : '' };
+      o = { route: { id: rid }, rate: set ? set.value : rates[rid] || '' };
       for (var k in TABLES) o[k] = csv[TABLES[k]].filter(function (r) { return r.route_id === rid; });
     }
     o.items = o.items.filter(function (x) { return x && cat(x.category); });
@@ -472,16 +474,13 @@
     UI.toast('已恢复:' + count(o)); rerender();
   }
   function pickBackup() {
-    var f = document.createElement('input'); f.type = 'file'; f.multiple = true; f.accept = '.json,.csv';
+    var f = document.createElement('input'); f.type = 'file'; f.multiple = true; f.accept = '.zip,.csv,.json';
     f.onchange = function () { readBackup(f.files).then(restore).catch(function (e) { UI.toast(e.message, 'bad'); }); };
     f.click();
   }
 
   // ================= 导出 =================
-  function save(blob, name) {
-    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-  }
+  var save = Store.download;
   function docBlocks() {
     var r = route(), S = summary(), P = S.P, used = CATS.filter(function (c) { return S.cats[c.k].n; }), B = [], no = 0;
     var h = function (t) { B.push({ h: 2, text: '一二三四五六七八九十'[no++] + '、' + t }); }, of = function (k) { return S.items.filter(function (i) { return i.category === k; }); };

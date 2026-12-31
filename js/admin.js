@@ -367,7 +367,7 @@
       '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">' +
       (Store.canUseFolder ? (mode === 'folder' ? '<button class="btn btn-ghost" data-act="disconnect">断开文件夹</button>' : mode === 'paused' ? '<button class="btn" data-act="resume">恢复文件夹同步</button><button class="btn btn-ghost" data-act="connect">换一个文件夹</button>' : '<button class="btn" data-act="connect">📁 连接 CSV 数据文件夹</button>')
         : '<span class="small mut">当前浏览器不支持直接读写文件夹(请用 Chrome / Edge),可使用下方导入导出。</span>') +
-      '<button class="btn btn-ghost" data-act="export-all">⬇ 导出全部 CSV</button><label class="btn btn-ghost" style="cursor:pointer">⬆ 导入 CSV<input type="file" id="imp" accept=".csv,text/csv" multiple hidden></label></div>' +
+      '<button class="btn btn-ghost" data-act="export-all">⬇ 备份全部数据(zip)</button><label class="btn btn-ghost" style="cursor:pointer">⬆ 导入 zip 或 CSV<input type="file" id="imp" accept=".zip,.csv" multiple hidden></label></div>' +
       table(['表(文件名)', '说明', '行数', '字段', ''], Object.keys(Store.SCHEMA).map(function (t) {
         return '<tr><td><b>' + t + '.csv</b></td><td>' + Store.TABLE_NAMES[t] + '</td><td>' + Store.all(t).length + '</td><td class="small mut"><div class="clip">' + Store.SCHEMA[t].join(', ') + '</div></td>' +
           '<td><div class="ops"><button class="btn btn-ghost btn-xs" data-act="view-csv" data-t="' + t + '">查看</button><button class="btn btn-ghost btn-xs" data-act="export" data-t="' + t + '">导出</button></div></td></tr>';
@@ -408,8 +408,14 @@
       Store.save('routes'); UI.toast('已调整 ' + list.length + ' 条线路的价格'); render();
     };
     if ((b = document.getElementById('imp'))) b.onchange = async function () {
-      var done = await Store.importFiles(b.files);
-      UI.toast(done.length ? '已导入:' + done.join('、') : '没有可识别的 CSV(文件名需与表名一致,如 users.csv)', done.length ? 'ok' : 'bad'); render();
+      var files = this.files;   // 不能用 b:后面的代码会把它换成别的元素
+      try {
+        var names = (await Store.unpack(files)).map(function (f) { return Store.tableOf(f.name); }).filter(Boolean);
+        if (!names.length) throw new Error('没有可识别的 CSV(文件名需与表名一致,如 users.csv)');
+        if (!confirm('导入会用文件里的内容替换现在的这些表:\n' + names.map(function (t) { return Store.TABLE_NAMES[t]; }).join('、') + '\n\n继续?')) return render();
+        await Store.importFiles(files); UI.toast('已导入 ' + names.length + ' 张表');
+      } catch (x) { UI.toast(x.message, 'bad'); }
+      render();
     };
     if ((b = document.getElementById('f-settings'))) b.onsubmit = function (e) {
       e.preventDefault(); var d = UI.form(b);

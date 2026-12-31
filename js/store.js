@@ -212,20 +212,35 @@
     csvText: csvOf,
     exportTable: function (t) {
       var blob = new Blob(['﻿' + csvOf(t)], { type: 'text/csv;charset=utf-8' });
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = t + '.csv';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      Store.download(blob, t + '.csv');
     },
+    /** 全部表打成一个 zip,文件名以当前日期和时分秒结尾 */
     exportAll: function () {
-      Object.keys(SCHEMA).forEach(function (t, i) { setTimeout(function () { Store.exportTable(t); }, i * 350); });
+      var files = {}; Object.keys(SCHEMA).forEach(function (t) { files[t + '.csv'] = '\ufeff' + csvOf(t); });
+      Store.download(Zip.build(files), '行知研学数据备份-' + Zip.stamp() + '.zip');
     },
-    async importFiles(files) {
-      var done = [];
+    download: function (blob, name) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    },
+    /** 选中的文件(zip 会拆开)→ [{ name, text }],name 只留文件名 */
+    async unpack(files) {
+      var out = [];
       for (var i = 0; i < files.length; i++) {
-        var t = files[i].name.replace(/\.csv$/i, '').replace(/\s*\(\d+\)$/, '');
-        if (!SCHEMA[t]) continue;
-        setFromText(t, await files[i].text()); Store.save(t); done.push(t);
+        if (!/\.zip$/i.test(files[i].name)) { out.push({ name: files[i].name, text: await files[i].text() }); continue; }
+        var z = await Zip.read(files[i]);
+        for (var n in z) if (!/(^|\/)(__MACOSX\/|\._)/.test(n)) out.push({ name: n.split('/').pop(), text: z[n] });
       }
+      return out;
+    },
+    /** 文件名 → 表名("users (1).csv" 也认);不是我们的表返回空 */
+    tableOf: function (name) { var t = name.replace(/\.csv$/i, '').replace(/\s*\(\d+\)$/, ''); return /\.csv$/i.test(name) && SCHEMA[t] ? t : ''; },
+    async importFiles(files) {
+      var done = [], list = await Store.unpack(files);
+      list.forEach(function (f) {
+        var t = Store.tableOf(f.name); if (!t) return;
+        setFromText(t, f.text); Store.save(t); done.push(t);
+      });
       return done;
     },
     resetDemo: function () {
