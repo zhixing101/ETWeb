@@ -81,7 +81,8 @@
 
   // ---------- 详情页(course.html)与报名 ----------
   /** 有整套课件的课程:目录里要有 data.js(COURSES)和 lesson.html */
-  var LESSONS = { K2: { dir: 'coding-term2/', h: '九次课', go: '看九次课', sub: '点开就能看课件,有字幕和语音讲解' }, K1: { dir: 'coding-term3/', h: '三次课(3-4 ~ 3-6)', go: '看三次课', sub: '过去 · 现在 · 未来,中日英三语讲解' } };
+  var LESSONS = { K2: { dir: 'coding-term2/', h: '九次课', go: '看九次课', sub: '点开就能看课件,有字幕和语音讲解' }, K1: { dir: 'coding-term3/', h: '三次课(3-4 ~ 3-6)', go: '看三次课', sub: '过去 · 现在 · 未来,中日英三语讲解' },
+    K8: { dir: 'coding-ip/', h: '三次课(3-7 ~ 3-9)', go: '看三次课', sub: '过去 · 现在 · 未来,中日英三语讲解' } };
   function detail(box) {
     var id = (location.hash.match(/id=(\w+)/) || [])[1], c = Store.get('courses', id);
     window.addEventListener('hashchange', function () { var n = (location.hash.match(/^#id=(\w+)/) || [])[1]; if (n && n !== id) location.reload(); });

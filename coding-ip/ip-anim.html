@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!--
+  coding-ip/ip-anim.html — IP 地址动画(中 / 日 / 英),单个文件,可以离线打开
+  ① 灯泡拼地址:32 个开关 → 4 个数,拖动分界线看"街道 / 门牌"
+  ② 小包的旅行:DHCP 借地址 → 比街道 → NAT 换地址 → 一站一站转发 → 回信
+  ③ 你来当路由器:按"写得最细的那条"选出口
+  203.0.113.x、198.51.100.x 是文档专用的示例地址,不是真实网站
+-->
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IP 地址动画 · 蒋老师的编程课</title>
+<style>
+:root{--ink:#1f2937;--red:#c81e2d;--grass:#c9e8a8;--sky:#bfe3fa;--pink:#f9a8c0;--sun:#ffe08a;--cream:#fbf6e6;--mut:#5b6472}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.6 "Yu Gothic","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+button{font:inherit;color:var(--ink);cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #3b5ba9;outline-offset:2px}
+header{background:var(--grass);border-bottom:3px solid var(--ink);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:19px}header a{color:var(--ink);font-size:14px}
+.langs button{border:2px solid var(--ink);background:#fff;padding:2px 10px;margin-left:-2px}.langs button.on{background:var(--sun);font-weight:700}
+main{max-width:1040px;margin:0 auto;padding:12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;font-weight:700;padding:8px 6px;border:2px solid var(--ink);border-radius:12px;background:#fff;box-shadow:2px 2px 0 var(--ink)}.tabs button.on{background:var(--sun)}
+.pane{border:3px solid var(--ink);border-radius:16px;background:#fffdf5;box-shadow:5px 5px 0 var(--ink);padding:14px}
+[hidden]{display:none!important}
+.octs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.oct{border:2px solid var(--ink);border-radius:12px;padding:8px 6px;text-align:center;min-width:0}
+.oct b{display:block;font-size:clamp(24px,5vw,42px);line-height:1.15}.bulbs{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.bulb{border:0;background:none;padding:0;min-width:0}.bulb i{display:block;aspect-ratio:1;border:2px solid var(--ink);border-radius:50%;background:#fff;transition:background .15s}.bulb.on i{background:#f6b73c;box-shadow:0 0 10px #f6b73c}.bulb small{font-size:10px;color:var(--mut)}
+.bulb.net{background:var(--sky)}.bulb.host{background:#fbd0dd}.sum{font-size:13px;color:var(--mut);min-height:21px;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px}.row input[type=range]{flex:1 1 220px;accent-color:var(--red)}
+.btn{font-weight:700;background:var(--sun);border:2px solid var(--ink);border-radius:12px;padding:5px 14px;box-shadow:2px 2px 0 var(--ink)}.btn.w{background:#fff;font-weight:400;font-size:14px;padding:3px 10px}.btn:disabled{opacity:.45;cursor:default}
+.cap{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:10px 14px;margin-top:12px}.cap h2{margin:0 0 2px;font-size:20px;color:var(--red)}.cap p{margin:4px 0}.tip{font-size:14px;background:#fff3c4;border-radius:8px;padding:4px 10px;margin-top:6px}
+#cv{width:100%;display:block;border-radius:10px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips button{font-size:13px;padding:2px 10px;border-radius:14px;border:2px solid var(--ink);background:#fff}.chips button.on{background:var(--pink)}
+.pkt{margin:4px auto 12px;width:max-content;max-width:100%;background:var(--sun);border:3px solid var(--ink);border-radius:14px;padding:8px 22px;text-align:center;transition:transform .45s,opacity .45s}.pkt b{font-size:clamp(24px,6vw,36px);display:block;line-height:1.2}
+.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.door{border:3px solid var(--ink);border-radius:14px;padding:12px 8px;background:#fff;text-align:center}.door b{display:block;font-size:20px}.door:nth-child(1){background:var(--sky)}.door:nth-child(2){background:var(--pink)}.door:nth-child(3){background:#f4c98a}.door:nth-child(4){background:#e5e7eb}
+.door.ok{outline:5px solid #2f9e44}.door.no{outline:5px solid var(--red)}.door small{color:#374151}
+@media (max-width:640px){.octs{grid-template-columns:repeat(2,1fr)}.tabs button{font-size:13px}.pane{padding:10px}}
+</style></head><body>
+<header><h1 id="h"></h1><span><a id="back" href="../course.html#id=K8"></a></span><span class="langs"><button data-l="zh">中</button><button data-l="ja">日</button><button data-l="en">EN</button></span></header>
+<main>
+<div class="tabs"><button id="t1"></button><button id="t2"></button><button id="t3"></button></div>
+<section class="pane" id="p1"><div class="octs" id="octs"></div>
+ <div class="row"><label for="pre" id="lpre"></label><input type="range" id="pre" min="8" max="30" value="24"><b id="prev2"></b></div>
+ <div class="row" id="presets"></div></section>
+<section class="pane" id="p2" hidden><canvas id="cv"></canvas></section>
+<div id="c2" hidden><div class="row"><button class="btn" id="prev"></button><button class="btn" id="play"></button><button class="btn" id="next"></button><button class="btn w" id="redo"></button></div><div class="chips" id="chips"></div></div>
+<section class="pane" id="p3" hidden><p style="margin:0 0 8px;text-align:center" id="g0"></p><div class="pkt" id="pkt"></div><div class="doors" id="doors"></div><div class="row" style="justify-content:space-between"><b id="score"></b><button class="btn" id="nx"></button></div></section>
+<div class="cap" aria-live="polite"><h2 id="ct"></h2><p id="cx"></p><div class="tip" id="cf"></div></div>
+</main>
+<script>
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r||0,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
+const $=id=>document.getElementById(id),LL=['zh','ja','en'];let LANG='zh';try{LANG=localStorage.getItem('ts-lang')||'zh'}catch(e){}if(!LL.includes(LANG))LANG='zh';
+const P=a=>Array.isArray(a)?a[LL.indexOf(LANG)]:a;
+const T={h:['🐮 IP 地址：信怎么找到你','🐮 IPアドレス：手紙はどうやって届く？','🐮 IP addresses: how messages find you'],back:['← 回到课程','← 授業へ','← Back to course'],
+ t1:['① 灯泡拼地址','① 電球で作る','① Light-bulb address'],t2:['② 小包的旅行','② 小包の旅','② A packet’s trip'],t3:['③ 你来当路由器','③ きみがルーター','③ You are the router'],
+ pre:['街道和门牌的分界线','通りと番地の境目','Where the street ends and the door begins'],
+ prev:['⏮ 上一步','⏮ 前へ','⏮ Back'],play:['▶ 播放','▶ 再生','▶ Play'],pause:['⏸ 暂停','⏸ 停止','⏸ Pause'],next:['下一步 ⏭','次へ ⏭','Next ⏭'],redo:['↻ 重来','↻ 最初から','↻ Restart'],
+ g0:['这个小包要从哪个门出去？','この小包はどの出口へ？','Which exit should this packet take?'],dst:['目的地址','あて先','Going to'],score:['第 {a} 关 / 共 10 关 · 答对 {b}','{a}問目 / 全10問 · 正解 {b}','Round {a} of 10 · {b} right'],nx:['下一个小包 →','次の小包 →','Next packet →'],again:['再玩一次','もう一度','Play again']};
+// ================= ① 灯泡 =================
+let bits=Array(32).fill(0);const setIP=s=>{bits=s.split('.').flatMap(n=>(+n).toString(2).padStart(8,'0').split('').map(Number));draw1()};
+const octv=i=>parseInt(bits.slice(i*8,i*8+8).join(''),2);
+const PRE=[['192.168.1.5',['家里的电脑','家のパソコン','Home computer']],['192.168.1.8',['同一条街的手机','同じ通りのスマホ','Phone on the same street']],['127.0.0.1',['“我自己”','「自分自身」','“Myself”']],['203.0.113.8',['外面的服务器（示例）','外のサーバー（例）','Outside server (example)']],['255.255.255.255',['全部点亮','全部オン','All on']]];
+$('octs').innerHTML=[0,1,2,3].map(o=>'<div class="oct"><b></b><div class="bulbs">'+[...Array(8)].map((_,k)=>`<button class="bulb" data-i="${o*8+k}"><i></i><small>${128>>k}</small></button>`).join('')+'</div><div class="sum"></div></div>').join('');
+$('octs').onclick=e=>{const b=e.target.closest('.bulb');if(b){bits[+b.dataset.i]^=1;draw1()}};$('pre').oninput=()=>draw1();
+function kind(){const a=octv(0),b=octv(1);if(a===127)return['这是“我自己”：发给它的信不会出门。','これは「自分自身」。外には出ていきません。','This means “myself”: messages to it never leave the computer.'];
+ if(a===10||a===192&&b===168||a===172&&b>=16&&b<32)return['这是内部地址：只在家里或学校里用，别人家也可以有一样的。','内部用のアドレス。家や学校の中だけで使い、よその家にも同じものがあります。','A private address: used only inside a home or school, so other homes can have the same one.'];
+ if(a>=224||a===0)return['这个地址有特殊用途，不会分给普通电脑。','特別な用途のアドレスで、ふつうのパソコンには配られません。','This address has a special use and is not given to ordinary computers.'];
+ return['这是对外的地址：在整个互联网上不能重复。','外向きのアドレス。インターネット全体で、同じものは使えません。','A public address: it must be unique across the whole internet.'];}
+function draw1(){const n=+$('pre').value;document.querySelectorAll('.oct').forEach((d,o)=>{d.querySelector('b').textContent=octv(o);const on=[...Array(8)].map((_,k)=>bits[o*8+k]?128>>k:0).filter(Boolean);d.querySelector('.sum').textContent=on.length?on.join('+'):'0'});
+ document.querySelectorAll('.bulb').forEach((b,i)=>{b.className='bulb '+(bits[i]?'on ':'')+(i<n?'net':'host');b.setAttribute('aria-pressed',!!bits[i])});
+ const ip=[0,1,2,3].map(octv).join('.');$('prev2').textContent='/'+n;if(tab!==1)return;const homes=Math.pow(2,32-n)-2;
+ cap(ip+' /'+n,kind(),[`蓝色是街道（前 ${n} 个灯），粉色是门牌（后 ${32-n} 个灯）。这条街最多能放 ${homes.toLocaleString()} 台设备。点灯泡试试，亮着的数加起来就是上面的数字。`,`青は通り（前の${n}個）、ピンクは番地（後ろの${32-n}個）。この通りには最大${homes.toLocaleString()}台。電球を押してみよう。ついている数を足すと上の数になります。`,`Blue is the street (first ${n} bulbs), pink is the door (last ${32-n}). This street holds up to ${homes.toLocaleString()} devices. Tap the bulbs: the lit numbers add up to the number above.`])}
+function cap(t,x,f){$('ct').textContent=P(t);$('cx').textContent=P(x);$('cf').textContent=P(f)}
+// ================= ② 旅行 =================
+const cv=$('cv'),g=cv.getContext('2d'),INK='#1f2937',RED='#c81e2d',SKY='#bfe3fa',PINK='#f9a8c0',SUN='#ffe08a',GRASS='#c9e8a8';let small=false,W=960,H=440;
+function fit(){small=cv.parentNode.clientWidth<620&&cv.parentNode.clientWidth>0;W=small?400:960;H=small?560:440;const r=Math.min(2,devicePixelRatio||1),w=cv.clientWidth||W;cv.width=w*r;cv.height=w*H/W*r;cv.style.height=w*H/W+'px'}
+addEventListener('resize',()=>{fit();draw2()});
+const ND=()=>small?{pc:[75,455],ph:[75,300],rt:[75,170],isp:[75,55],a:[215,55],b:[215,170],sv:[325,290]}:{pc:[95,330],ph:[95,130],rt:[290,230],isp:[460,230],a:[620,120],b:[620,340],sv:[850,230]};
+function tx(t,x,y,s=14,c=INK,b=true,al='center'){g.font=(b?'700 ':'')+s+'px "Yu Gothic","PingFang SC","Microsoft YaHei",sans-serif';g.fillStyle=c;g.textAlign=al;g.textBaseline='middle';g.fillText(P(t),x,y)}
+function bx(x,y,w,h,f){g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,9);g.fillStyle=f;g.fill();g.strokeStyle=INK;g.lineWidth=2.5;g.stroke()}
+const ADDR={pc:'192.168.1.5',ph:'192.168.1.8',pub:'203.0.113.8',sv:'198.51.100.20'};
+const ST=[
+ {t:['1. 借地址（DHCP）','1. アドレスを借りる（DHCP）','1. Borrow an address (DHCP)'],x:['电脑刚连上 WiFi，还没有地址。它喊一声：“谁能给我一个地址？”路由器借给它 192.168.1.5。','パソコンがWi-Fiにつながりました。まだアドレスがありません。「だれかアドレスをください」と呼ぶと、ルーターが192.168.1.5を貸してくれます。','The computer has just joined the Wi-Fi and has no address. It calls out for one, and the router lends it 192.168.1.5.'],f:['是“借”的：过一段时间可能会换一个。','借りものなので、しばらくすると変わることがあります。','It is only on loan, so it may change after a while.'],
+  go:[{p:['pc','rt'],l:['给我一个地址？','アドレスください','An address, please?'],c:SKY},{p:['rt','pc'],l:ADDR.pc,c:GRASS,end:()=>s2.ip=true}]},
+ {t:['2. 同一条街：直接送','2. 同じ通り：直接届ける','2. Same street: deliver directly'],x:['要给手机 192.168.1.8 发照片。前三个数一样，是同一条街，包只在家里走，不用上互联网。','スマホの192.168.1.8に写真を送ります。最初の3つの数が同じなので、同じ通り。小包は家の中だけを通り、インターネットには出ません。','Send a photo to the phone at 192.168.1.8. The first three numbers match, so it is the same street. The packet stays at home and never touches the internet.'],f:['WiFi 信号会经过路由器这台机器，但不需要它“转送到外面”。','電波はルーターの機械を通りますが、「外へ転送」はしません。','The signal still passes through the Wi-Fi box, but nothing is forwarded outside.'],
+  go:[{p:['pc','rt','ph'],l:['给 1.8','1.8へ','To 1.8'],c:GRASS,hop:false,end:()=>s2.got='ph'}]},
+ {t:['3. 街不一样：交给路由器','3. 通りがちがう：ルーターへ','3. Different street: to the router'],x:['要去服务器 198.51.100.20。街道不一样，电脑把包交给路由器。','サーバー198.51.100.20に送ります。通りがちがうので、パソコンは小包をルーターに渡します。','Now for the server at 198.51.100.20. The street is different, so the computer hands the packet to the router.'],f:['每个包上写着两个地址：从哪来（寄件人）、到哪去（收件人）。','どの小包にもアドレスが2つ。「どこから」と「どこへ」です。','Every packet carries two addresses: where it comes from and where it is going.'],
+  go:[{p:['pc','rt'],l:['从 1.5','1.5から','From 1.5'],c:SUN,env:ADDR.pc,end:()=>s2.at='rt'}]},
+ {t:['4. 换寄件人（NAT）','4. 差出人を書きかえる（NAT）','4. Swap the sender (NAT)'],x:['192.168.1.5 出了门就不管用了，因为很多人家都有。路由器把寄件人换成对外的地址 203.0.113.8，再在小本子上记一笔。','192.168.1.5は家の外では使えません。同じものがよその家にもあるからです。ルーターは差出人を外向きの203.0.113.8に書きかえ、ノートにメモします。','192.168.1.5 is no use outside, since many homes have one. The router changes the sender to its public address, 203.0.113.8, and makes a note of it.'],f:['记在小本子上，回信来了才知道该给谁。','メモしておくから、返事が来たときにだれに渡すかわかります。','The note tells it who should get the reply.'],enter:()=>{s2.env=ADDR.pc;s2.at='rt'},
+  go:[{wait:1.2},{wait:1.6,end:()=>{s2.env=ADDR.pub;s2.note=true}}]},
+ {t:['5. 一站一站转发','5. 1駅ずつ転送','5. Passed on, stop by stop'],x:['每一站的路由器只看收件人，查自己的路牌，决定下一站去哪。没有哪一站知道全部的路。','どの駅のルーターも、あて先だけを見て道しるべを調べ、次の駅を決めます。全部の道を知っている駅はありません。','Each router looks only at where the packet is going, checks its signpost and picks the next stop. No single stop knows the whole route.'],f:['如果一条路断了，包可以走另一条。','1つの道が切れても、別の道を通れます。','If one road is cut, packets can take another.'],enter:()=>{s2.env=ADDR.pub;s2.note=true;s2.at=null},
+  go:[{p:['rt','isp','a','sv'],l:['去 198.51.100.20','198.51.100.20へ','To 198.51.100.20'],c:SUN,env:ADDR.pub,end:()=>s2.got='sv'}]},
+ {t:['6. 回信','6. 返事','6. The reply'],x:['服务器把回信寄给 203.0.113.8。这次走了下面那条路。路由器翻开小本子：“这是 1.5 的！”把收件人换回来，送到电脑。','サーバーは203.0.113.8に返事を出します。今度は別の道です。ルーターはノートを見て「これは1.5さんの！」とあて先を元に戻し、パソコンに届けます。','The server replies to 203.0.113.8, this time by the other road. The router checks its note: “This is for 1.5!” It changes the address back and delivers it.'],f:['来回一趟的时间，就是 ping 量出来的数字。','往復にかかる時間が、pingではかる数字です。','The time for the round trip is what ping measures.'],enter:()=>{s2.note=true},
+  go:[{p:['sv','b','isp','rt'],l:['给 203.0.113.8','203.0.113.8へ','To 203.0.113.8'],c:PINK},{wait:.9,end:()=>s2.hi=true},{p:['rt','pc'],l:['给 1.5','1.5へ','To 1.5'],c:PINK,end:()=>{s2.got='pc';s2.hi=false}}]}];
+let s2={},step=0,sub=0,tt=0,auto=true,one=false,done=false;
+function enter(i){step=Math.max(0,Math.min(ST.length-1,i));sub=0;tt=0;done=false;s2={ip:step>0};const s=ST[step];if(s.enter)s.enter();chips();if(tab===2)cap(s.t,s.x,s.f)}
+function chips(){$('chips').innerHTML='';ST.forEach((s,i)=>{const b=document.createElement('button');b.textContent=P(s.t);b.className=i===step?'on':'';b.onclick=()=>{one=true;enter(i)};$('chips').append(b)})}
+function along(ids,k){const N=ND(),p=ids.map(i=>N[i]);let L=0;const d=p.slice(1).map((q,i)=>{const l=Math.hypot(q[0]-p[i][0],q[1]-p[i][1]);L+=l;return l});let r=k*L;for(let i=0;i<d.length;i++){if(r<=d[i]||i===d.length-1){const f=Math.min(1,r/d[i]);return[p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f]}r-=d[i]}}
+function tick2(dt){const a=ST[step].go[sub];if(!a){if(!done){done=true;tt=0}tt+=dt;if(auto&&tt>2.6){if(step<ST.length-1)enter(step+1);else{auto=false;$('play').textContent=P(T.play)}}return}
+ tt+=dt;const D=a.wait||(a.p.length-1)*1.35;if(tt>=D){if(a.end)a.end();sub++;tt=0}}
+function envelope(x,y,c,lab,from){const w=small?120:138;bx(x,y-32,w,from?42:26,c);tx(lab,x,y-32-(from?9:0),small?11:12);if(from)tx([`寄件人 ${from}`,`差出人 ${from}`,`From ${from}`],x,y-22,small?9.5:11,RED);g.beginPath();g.arc(x,y,7,0,7);g.fillStyle=c;g.fill();g.stroke()}
+function draw2(){if(tab!==2)return;const N=ND(),r=cv.width/W;g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
+ g.fillStyle='#eef7e4';g.beginPath();small?g.roundRect(6,118,140,410,14):g.roundRect(14,50,345,372,16);g.fill();tx(['🏠 家（一条街：192.168.1）','🏠 家（通り：192.168.1）','🏠 Home (street 192.168.1)'],small?76:30,small?514:72,small?9.5:14,'#2f6b1f',true,small?'center':'left');
+ [['pc','rt'],['ph','rt'],['rt','isp'],['isp','a'],['isp','b'],['a','sv'],['b','sv'],['a','b']].forEach(([a,b],i)=>{g.beginPath();g.moveTo(...N[a]);g.lineTo(...N[b]);g.strokeStyle=i<2?'#94a3b8':'#7dd3fc';g.lineWidth=i<2?3:6;g.setLineDash(i<2?[4,8]:[]);g.stroke();g.setLineDash([])});
+ const f=small?11:13,bw=small?104:124;
+ const nd=(k,t,ad,c,on)=>{bx(N[k][0],N[k][1]+(k==='pc'||k==='ph'?0:0),bw,ad?46:34,on?'#fff3a0':c);tx(t,N[k][0],N[k][1]-(ad?9:0),f);if(ad)tx(ad,N[k][0],N[k][1]+11,small?10:12,'#3b5ba9')};
+ nd('isp',['运营商','通信会社','Provider'],0,'#fff');nd('a',['路由器 A','ルーターA','Router A'],0,'#fff');nd('b',['路由器 B','ルーターB','Router B'],0,'#fff');
+ nd('sv',['🖥 服务器','🖥 サーバー','🖥 Server'],ADDR.sv,SKY,s2.got==='sv');nd('ph',['📱 手机','📱 スマホ','📱 Phone'],ADDR.ph,'#fff',s2.got==='ph');nd('pc',['💻 电脑','💻 パソコン','💻 Computer'],s2.ip?ADDR.pc:['还没有地址','アドレスなし','no address yet'],'#fff',s2.got==='pc');
+ nd('rt',['📶 路由器','📶 ルーター','📶 Router'],step>=3?ADDR.pub:0,SUN,s2.hi);
+ if(s2.note){const x=small?275:290,y=small?440:330;bx(x,y,small?190:176,62,s2.hi?'#fff3a0':'#fff');tx(['📒 路由器的小本子','📒 ルーターのノート','📒 The router’s notebook'],x,y-15,12);tx(['回信 → 192.168.1.5','返事 → 192.168.1.5','reply → 192.168.1.5'],x,y+10,12,RED)}
+ const a=ST[step].go[sub];if(a&&a.p){const k=Math.min(1,tt/((a.p.length-1)*1.35)),[x,y]=along(a.p,k);envelope(x,y,a.c,a.l,a.env)}else if(s2.at&&!s2.got)envelope(N.rt[0]+(small?0:0),N.rt[1]-(small?30:30),SUN,['去 198.51.100.20','198.51.100.20へ','To 198.51.100.20'],s2.env||ADDR.pc)}
+// ================= ③ 当路由器 =================
+const DOOR=[{p:'10.1.',n:['东京','東京','Tokyo'],s:'10.1.x.x'},{p:'10.2.',n:['成都','成都','Chengdu'],s:'10.2.x.x'},{p:'10.2.8.',n:['成都 · 学校','成都・学校','Chengdu school'],s:'10.2.8.x'},{p:'',n:['其他都走这里','そのほか全部','Everything else'],s:['默认出口','デフォルト','default']}];
+const best=ip=>DOOR.reduce((m,d,i)=>ip.startsWith(d.p)&&d.p.length>=DOOR[m].p.length?i:m,3);let rd=0,ok=0,ans=null,dst='';
+const ri=n=>1+Math.floor(Math.random()*n);
+function newPkt(){const k=[0,1,2,3,2,1,0,3,2,1][(rd-1)%10],r=()=>ri(250);dst=k===0?`10.1.${r()}.${r()}`:k===1?`10.2.${ri(200)+20}.${r()}`:k===2?`10.2.8.${r()}`:rd%2?`10.${ri(200)+20}.${r()}.${r()}`:`10.${ri(200)+20}.8.${r()}`;ans=null}
+function start3(){rd=1;ok=0;newPkt()}
+function draw3(){if(tab!==3)return;const end=rd>10;$('g0').textContent=P(T.g0);$('pkt').hidden=end;$('pkt').style.cssText=ans!=null&&ans===best(dst)?'transform:translateY(16px) scale(.9);opacity:.75':'';$('pkt').innerHTML='📦 '+P(T.dst)+'<b>'+dst+'</b>';
+ $('doors').hidden=end;$('doors').innerHTML='';DOOR.forEach((d,i)=>{const b=document.createElement('button');b.className='door'+(ans==null?'':i===best(dst)?' ok':i===ans?' no':'');b.innerHTML='<small>🚪 '+P(d.n)+'</small><b>'+P(d.s)+'</b>';b.onclick=()=>{if(ans!=null)return;ans=i;if(i===best(dst))ok++;draw3()};$('doors').append(b)});
+ $('score').textContent=P(T.score).replace('{a}',Math.min(rd,10)).replace('{b}',ok);$('nx').textContent=P(end?T.again:T.nx);$('nx').disabled=!end&&ans==null;
+ const rule=['路由器的规则：先看哪些门对得上，再选写得最细的那个；都对不上，就走默认出口。','ルーターのルール：まず合う出口をさがし、その中でいちばん細かいものを選ぶ。どれも合わなければデフォルトへ。','The router’s rule: find the exits that match, then pick the most detailed. If none match, use the default.'];
+ if(end)return cap(['送完了！','配達完了！','All delivered!'],[`10 个小包，你送对了 ${ok} 个。真的路由器每秒要做很多很多次这样的选择。`,`10個のうち${ok}個、正しく送れました。本物のルーターは、これを1秒間にとてもたくさんくり返します。`,`You sent ${ok} of 10 packets the right way. A real router makes this choice a huge number of times every second.`],rule);
+ if(ans==null)return cap(['看地址，选门','アドレスを見て出口を選ぼう','Read the address, pick the door'],['这是一张假想的小网络。x 表示“什么数都可以”。','これは想像上の小さなネットワーク。xは「どの数でもいい」という意味です。','This is a small make-believe network. An x means “any number”.'],rule);
+ const c=best(dst),why=[['前两个数是 10.1，只有东京的门对得上。','最初の2つが10.1。合うのは東京だけ。','It starts with 10.1, so only the Tokyo door matches.'],['前两个数是 10.2，第三个数不是 8，所以走成都的门。','最初の2つが10.2で、3つ目は8ではない。だから成都へ。','It starts with 10.2 and the third number is not 8, so it goes to Chengdu.'],['成都和学校两个门都对得上，学校的写得更细，所以选学校。','成都も学校も合うけれど、学校のほうが細かい。だから学校へ。','Both Chengdu and the school match, but the school entry is more detailed, so it wins.'],['前两个数不是 10.1 也不是 10.2，哪个门都对不上，走默认出口。','最初の2つが10.1でも10.2でもない。どれも合わないので、デフォルトへ。','It starts with neither 10.1 nor 10.2, so nothing matches and it takes the default exit.']][c];
+ cap(ans===c?['✅ 答对了！','✅ 正解！','✅ Right!']:['再看一看','もう一度見てみよう','Take another look'],why,rule)}
+$('nx').onclick=()=>{if(rd>10)start3();else{rd++;if(rd<=10)newPkt()}draw3()};
+// ================= 共用 =================
+let tab=1;function show(n){tab=n;[1,2,3].forEach(i=>{$('t'+i).className=i===n?'on':'';$('p'+i).hidden=i!==n});$('c2').hidden=n!==2;if(n===1)draw1();if(n===2){fit();enter(step)}if(n===3)draw3()}
+function lang(){document.documentElement.lang=LANG==='zh'?'zh-CN':LANG;document.title=P(T.h).slice(3);$('h').textContent=P(T.h);$('back').textContent=P(T.back);$('back').hidden=location.protocol==='file:';[1,2,3].forEach(i=>$('t'+i).textContent=P(T['t'+i]));$('lpre').textContent=P(T.pre);['prev','next','redo'].forEach(k=>$(k).textContent=P(T[k]));$('play').textContent=P(auto?T.pause:T.play);
+ document.querySelectorAll('.langs button').forEach(b=>b.className=b.dataset.l===LANG?'on':'');$('presets').innerHTML='';PRE.forEach(([ip,n])=>{const b=document.createElement('button');b.className='btn w';b.textContent=ip+' · '+P(n);b.onclick=()=>setIP(ip);$('presets').append(b)});
+ chips();if(tab===1)draw1();if(tab===2){const s=ST[step];cap(s.t,s.x,s.f)}draw3()}
+document.querySelectorAll('.langs button').forEach(b=>b.onclick=()=>{LANG=b.dataset.l;try{localStorage.setItem('ts-lang',LANG)}catch(e){}lang()});
+[1,2,3].forEach(i=>$('t'+i).onclick=()=>show(i));$('prev').onclick=()=>{one=true;enter(step-1)};$('next').onclick=()=>{one=true;enter(step+1)};$('redo').onclick=()=>{auto=true;enter(0);$('play').textContent=P(T.pause)};$('play').onclick=()=>{auto=!auto;one=false;if(auto&&step===ST.length-1&&done)enter(0);$('play').textContent=P(auto?T.pause:T.play)};
+start3();setIP('192.168.1.5');lang();show(Math.min(3,Math.max(1,+new URLSearchParams(location.search).get('t')||1)));
+let last=null;function loop(t){const dt=last==null?0:Math.max(0,Math.min(.05,(t-last)/1000));last=t;try{if(tab===2){if(auto||one)tick2(dt);draw2()}}catch(e){console.error(e)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script></body></html>

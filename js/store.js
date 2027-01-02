@@ -112,6 +112,11 @@
         if (k1 && Store.get('courses', 'K1')) Store.update('courses', 'K1', { summary: k1.summary, outline: k1.outline, link: k1.link, link_text: k1.link_text });
         localStorage.setItem('edu.seedver4', '1');
       }
+      if (mode !== 'paused' && localStorage.getItem('edu.seedver5') !== '1') {   // 老访客的浏览器里补上 IP 地址课(K8),只做一次
+        var k8 = CSV.toObjects(seed.courses || '', SCHEMA.courses).filter(function (r) { return r.id === 'K8'; })[0];
+        if (k8 && !Store.get('courses', 'K8')) Store.insert('courses', k8);
+        localStorage.setItem('edu.seedver5', '1');
+      }
       if (mode !== 'paused') Store.applyConfirmed();
       emit();
     },
